@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rodrigoleao.meuslocais.domain.model.Location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.usecase.BuildDirectionsUrlUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.DeleteLocationUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.GetLocationByIdUseCase
@@ -28,6 +29,7 @@ data class DetailsUi(
     val destination: String?,
     val routeUrl: String?,
     val createdAt: Long,
+    val travelMode: TravelMode,
 )
 
 sealed interface DetailsState {
@@ -72,5 +74,6 @@ class DetailsViewModel @Inject constructor(
         destination = destination,
         routeUrl = buildDirectionsUrl(this),
         createdAt = createdAt,
+        travelMode = travelMode,
     )
 }

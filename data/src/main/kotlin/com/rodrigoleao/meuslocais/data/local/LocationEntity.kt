@@ -1,5 +1,6 @@
 package com.rodrigoleao.meuslocais.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -17,4 +18,6 @@ data class LocationEntity(
     val sortOrder: Int,
     val createdAt: Long,
     val updatedAt: Long,
+    /** `TravelMode.id`. A migração 1→2 preenche `driving` nos locais que já existiam. */
+    @ColumnInfo(defaultValue = "driving") val travelMode: String = "driving",
 )

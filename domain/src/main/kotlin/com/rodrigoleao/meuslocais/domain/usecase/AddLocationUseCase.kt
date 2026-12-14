@@ -2,6 +2,7 @@ package com.rodrigoleao.meuslocais.domain.usecase
 
 import com.rodrigoleao.meuslocais.domain.maps.MapsLinkResult
 import com.rodrigoleao.meuslocais.domain.model.Location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.repository.LocationRepository
 
 /** Valida nome e link e salva o novo local no fim da grade. */
@@ -10,7 +11,12 @@ class AddLocationUseCase(
     private val validateLink: ValidateMapsLinkUseCase,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    suspend operator fun invoke(name: String, link: String, iconId: String): SaveLocationResult {
+    suspend operator fun invoke(
+        name: String,
+        link: String,
+        iconId: String,
+        travelMode: TravelMode = TravelMode.DEFAULT,
+    ): SaveLocationResult {
         val cleanName = normalizeName(name)
         val nameError = validateName(cleanName)
         val linkResult = validateLink(link)
@@ -33,6 +39,7 @@ class AddLocationUseCase(
                 iconId = iconId.ifBlank { Location.DEFAULT_ICON_ID },
                 createdAt = timestamp,
                 updatedAt = timestamp,
+                travelMode = travelMode,
             ),
         )
         return SaveLocationResult.Success(id)

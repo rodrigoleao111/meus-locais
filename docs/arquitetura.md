@@ -54,13 +54,19 @@ A faixa de cenário no topo da Home é uma cidade em pixel art que ganha **uma p
 
 ## Integração com o Google Maps
 
-Um local guarda o link colado, um destino normalizado (texto e/ou latitude e longitude) e nada mais sobre a rota. A rota é montada na hora de abrir, pela URL oficial de direções:
+Um local guarda o link colado, um destino normalizado (texto e/ou latitude e longitude) e o modo de transporte, e nada mais sobre a rota. A rota é montada na hora de abrir, pela URL oficial de direções:
 
 ```
-https://www.google.com/maps/dir/?api=1&destination=<destino>&travelmode=driving
+https://www.google.com/maps/dir/?api=1&destination=<destino>&travelmode=<modo>
 ```
 
 A origem é **omitida** de propósito: o Google Maps usa a localização atual do aparelho, então o app não pede nenhuma permissão de localização.
+
+### Modo de transporte
+
+Cada local tem o seu modo, escolhido no formulário (seletor 2x2 "Como ir"): carro (`driving`, o padrão), a pé (`walking`), transporte público (`transit`) e bicicleta (`bicycling`). O `TravelMode` (`:domain`) tem o `id` igual ao valor que o parâmetro `travelmode` aceita, e é esse `id` que o banco guarda; renomeá-lo faria os locais já salvos voltarem ao padrão. `TravelMode.fromId` é tolerante: ausente ou desconhecido vira carro, em vez de quebrar a leitura.
+
+O modo não aparece no card da grade, que já está apertado: ele aparece nos detalhes ("Como ir") e, claro, na rota que o toque abre. Como o Início, os Favoritos, o Gerenciar e os Detalhes montam a rota com o mesmo `BuildDirectionsUrlUseCase`, o modo vale em todos eles. Editar um local sem informar o modo mantém o que estava salvo (`UpdateLocationUseCase`).
 
 ### Ao salvar
 
@@ -75,15 +81,48 @@ A origem é **omitida** de propósito: o Google Maps usa a localização atual d
 
 `ExternalLaunchers.openRoute` tenta primeiro um `ACTION_VIEW` restrito ao pacote `com.google.android.apps.maps` e, se o Maps não estiver instalado, repete sem o pacote (abre no navegador). Não precisa de `<queries>`. A única permissão do manifesto é `INTERNET`, usada apenas para resolver links curtos.
 
+### Ao receber um local pelo "Compartilhar"
+
+O app é destino de compartilhamento de texto (`ACTION_SEND`, `text/plain`) e a `MainActivity` é `singleTask`: com o app fechado ele abre numa tarefa própria e, com o app aberto, o texto chega por `onNewIntent` sem criar outra instância. O caminho do texto:
+
+1. `MainActivity` lê `EXTRA_TEXT` e o entrega a `MainViewModel.sharedText`. Na criação isso só acontece quando não é recriação (rotação), para o mesmo intent não abrir o cadastro de novo.
+2. `AppRoot` espera a abertura terminar (rota diferente de `splash`) e navega para `add?shared=<texto codificado>`, voltando antes à Home (`popUpTo(HOME)`): um compartilhamento novo tem prioridade sobre qualquer tela ou cadastro que estivesse aberto. Depois avisa `onSharedTextHandled`.
+3. `LocationFormViewModel` lê o argumento uma única vez. O sinalizador `sharedApplied` fica no `SavedStateHandle`, então, se o sistema matar o processo, o que o usuário já editou vale mais que o texto compartilhado. `SharedPlaceParser` (`:domain`) separa o link e sugere o nome a partir da primeira linha que não é o link, cortada em 24 caracteres sem partir uma palavra quando dá. O nome é só uma sugestão, editável. Um texto sem link do Maps abre o cadastro vazio com um aviso.
+4. Salvar é o fluxo de sempre: a validação e a resolução do link curto acontecem ao salvar, não ao receber.
+
+Para abrir o cadastro use `Routes.add()`, não `Routes.ADD`: este é o padrão da rota, com `{shared}` literal, e navegar para ele entregaria esse texto como se fosse o compartilhado.
+
+## Atalhos do launcher
+
+Há dois tipos de atalho, e os dois abrem a mesma `RouteShortcutActivity`:
+
+- **Toque longo no ícone do app (dinâmicos):** os favoritos, na ordem da grade, até 4. `PlanShortcutsUseCase` (`:domain`) decide, e o app passa o menor entre 4 e o limite do sistema (`getMaxShortcutCountPerActivity`). Os que passam do limite ficam de fora.
+- **Local fixado na tela inicial:** o botão "Fixar na tela inicial" nos Detalhes pede ao launcher um atalho para qualquer local, favorito ou não. O botão só aparece se o launcher aceita fixar (`isRequestPinShortcutSupported`), e quem confirma é o usuário, numa janela do próprio launcher. Se o local já está fixado, o app avisa em vez de pedir de novo.
+
+O atalho guarda só o **id** (`local-<id>`, em `LauncherShortcuts.shortcutId`). A `RouteShortcutActivity` lê o local do banco a cada toque, monta a rota com o `BuildDirectionsUrlUseCase` e a abre por `ExternalLaunchers.openRoute`, então editar o link ou o modo de transporte vale também para quem já fixou o local. Ela não mostra tela (tema translúcido, `noHistory`, fora dos recentes), não é exportada (só o próprio app e os atalhos chegam nela) e avisa por toast quando não dá para abrir: local excluído, link sem destino ou nada que abra o link.
+
+Só o nome e o ícone ficam gravados no atalho. `LauncherShortcutsSync`, um singleton iniciado em `MeusLocaisApp`, observa `GetLocationsUseCase` enquanto o processo vive (espera 300 ms de calma, para o arrastar da grade não republicar a cada passo, e ignora planos iguais) e aplica o `ShortcutPlan`: troca os dinâmicos, atualiza nome e ícone dos fixados que ainda existem e desativa os fixados de locais excluídos, com uma mensagem. Nenhuma tela ou ViewModel precisa lembrar de atualizar atalhos. O app não pode remover um atalho fixado, só desativá-lo.
+
+Um favorito fixado está nas duas listas, e o atalho é o mesmo. O `updateShortcuts` dele precisa levar o mesmo rank que tem nos dinâmicos; com o rank padrão 0 ele pularia para o topo do toque longo (`LauncherShortcuts.infosFor` cuida disso, e há teste).
+
+O ícone (`ShortcutIcons`) é o sprite do card sobre o creme do encaixe de ícone, num bitmap adaptativo: o launcher recorta no formato que quiser, então o sprite fica na área segura. O sistema reduz o que passa do tamanho que aceita, o que borraria o pixel art; por isso o bitmap já sai no máximo do aparelho para ícones adaptativos (o `getIconMaxWidth` vezes 1,5, como a documentação do próprio método manda) e o sprite é ampliado por fator inteiro.
+
 ## Persistência
 
-- Room, versão 1, esquema exportado em `data/schemas/` (versionado). Ordem salva em `sortOrder`; um novo local entra no fim.
+- Room, versão 2, esquema exportado em `data/schemas/` (versionado: `1.json` e `2.json`). Ordem salva em `sortOrder`; um novo local entra no fim.
+- Migrações em `data/.../local/Migrations.kt`, nunca destrutivas. A 1 → 2 acrescenta a coluna `travelMode TEXT NOT NULL DEFAULT 'driving'`, então quem tinha locais salvos continua indo de carro, como antes. `MigrationTest` (instrumentado) cria um banco na versão 1 com dados, migra, valida o esquema contra o `2.json` e abre pelo Room; o `build.gradle.kts` do `:data` expõe `data/schemas` como assets dos testes por causa disso.
 - DataStore (arquivo `settings`) guarda o tema (padrão Noite) e o número de colunas da grade (`grid_columns`, padrão 2). Um valor fora de 2, 3 e 4, ou ausente, volta ao padrão (`GridColumns.fromCount`).
 - Backup: `allowBackup=true` com `backup_rules.xml` e `data_extraction_rules.xml` incluindo o banco (e `-wal`/`-shm`) e o diretório do DataStore. Isso não estava no briefing; foi acrescentado para que trocar de aparelho não perca os locais.
 
 ## Design system
 
-Pixel art em `core/designsystem`: sprites desenhados em código (`SpriteArt`, catálogo de 17 ícones), paleta Noite/Dia (`PixelColors`), fonte Press Start 2P para títulos (licença OFL em `docs/licenses/`) e fonte padrão do sistema para o corpo. Componentes próprios (`PixelButton`, `PixelFab`, `PixelTextField`, `LocationCard`, `PixelDialog`, toast, barras, estados vazios). A ação principal da Home, adicionar um local, é o `PixelFab`: um botão flutuante amarelo de 64dp no canto inferior direito, por cima da grade, que afunda sobre a própria sombra ao ser tocado. A grade reserva um espaço embaixo (`FabClearance`) para o último card e a dica de reordenar passarem livres por baixo dele. O `LocationCard` é o próprio quadrado claro do ícone, com a estrela, o "i", o ícone e o nome dentro dele. Como o fundo é creme nos dois temas, o conteúdo usa a tinta escura da moldura; por isso o favorito é a estrela cheia (o amarelo some no creme) e ganha também a borda amarela. O Material 3 não é usado.
+Pixel art em `core/designsystem`: sprites desenhados em código (`SpriteArt`, catálogo de 17 ícones), paleta Noite/Dia (`PixelColors`), e a fonte Press Start 2P em todos os textos (licença OFL em `docs/licenses/`; ver "Tipografia"). Componentes próprios (`PixelButton`, `PixelFab`, `PixelTextField`, `LocationCard`, `PixelDialog`, toast, barras, estados vazios). A ação principal da Home, adicionar um local, é o `PixelFab`: um botão flutuante amarelo de 64dp no canto inferior direito, por cima da grade, que afunda sobre a própria sombra ao ser tocado. A grade reserva um espaço embaixo (`FabClearance`) para o último card e a dica de reordenar passarem livres por baixo dele. O `LocationCard` é o próprio quadrado claro do ícone, com a estrela, o "i", o ícone e o nome dentro dele. Como o fundo é creme nos dois temas, o conteúdo usa a tinta escura da moldura; por isso o favorito é a estrela cheia (o amarelo some no creme) e ganha também a borda amarela. O Material 3 não é usado.
+
+### Tipografia
+
+Uma fonte só, a Press Start 2P (`res/font/press_start_2p.ttf`), em todos os textos do app. Ela é monoespaçada (cada caractere ocupa 1em de largura), tem um peso só e cobre todos os acentos do português, então os estilos de `PixelTypography` diferem só no tamanho: título 15sp, cabeçalho 11sp, botão 11sp, corpo 10sp, corpo em destaque 11sp (um passo maior, porque não há negrito), pequeno 8sp e pequeno em destaque 9sp. Por ser larga, o texto ocupa mais linhas que numa fonte comum; os campos de texto e as dicas quebram em mais linhas, e os cards da grade têm tamanhos próprios (abaixo).
+
+Limitação da fonte: as maiúsculas acentuadas (Á, É, Ô...) saem do tamanho das minúsculas, então "ÍCONE" lembra "iCONE". Isso aparece nos cabeçalhos e botões, que são escritos em maiúsculas por `uppercase()`. É uma característica do desenho da fonte, e o app não a contorna: nenhuma outra fonte é usada.
 
 ### Colunas da grade
 
@@ -93,11 +132,11 @@ O card se ajusta à largura que recebe, não ao número de colunas (`CardLook`, 
 
 | Colunas | Largura do card | Ícone | Glifo | Nome | Estrela e "i" |
 |---|---|---|---|---|---|
-| 2 | ~173dp (a partir de 140dp) | 76dp | 20dp | 18sp | nos cantos de cima, alvo de 44dp |
-| 3 | ~113dp (de 100 a 140dp) | 59dp | 17dp | 14sp | em uma fileira acima do ícone, metade da largura cada, 36dp de altura |
-| 4 | ~84dp (abaixo de 100dp) | 47dp | 14dp | 11sp | idem, 32dp de altura |
+| 2 | ~173dp (a partir de 140dp) | 76dp | 20dp | 12sp, 2 linhas | nos cantos de cima, alvo de 44dp |
+| 3 | ~113dp (de 100 a 140dp) | 59dp | 17dp | 8sp, 3 linhas | em uma fileira acima do ícone, metade da largura cada, 36dp de altura |
+| 4 | ~84dp (abaixo de 100dp) | 47dp | 14dp | 6sp, 3 linhas | idem, 32dp de altura |
 
-Nas duas faixas estreitas a estrela e o "i" saem de cima do ícone porque os alvos de toque dos cantos invadiriam a área que abre a rota. O nome reserva sempre duas linhas (na altura do texto, que acompanha a fonte do sistema), então os cards de nome curto e longo têm a mesma altura; um nome de 24 caracteres cabe inteiro em duas linhas até com 4 colunas, mas uma palavra longa pode ser quebrada no meio ali. O ícone (16 px) e os glifos (9 px) são ampliados em escala inteira, então os tamanhos acima foram escolhidos para cair nela nas densidades comuns. O ícone do app é gerado por `tools/make_launcher_icon.py`.
+Nas duas faixas estreitas a estrela e o "i" saem de cima do ícone porque os alvos de toque dos cantos invadiriam a área que abre a rota. O nome reserva sempre o número de linhas da faixa, numa altura fixa (altura da linha × linhas), então os cards de nome curto e longo têm a mesma altura. Como a fonte é monoespaçada e larga, o nome vai ficando menor e ganha uma linha a mais nas faixas estreitas: com 4 colunas, 6sp dá cerca de 10 caracteres por linha e um nome de 24 caracteres cabe em três; uma palavra mais longa que isso pode ser quebrada no meio, o que continua aceito. O ícone (16 px) e os glifos (9 px) são ampliados em escala inteira, então os tamanhos acima foram escolhidos para cair nela nas densidades comuns. O ícone do app é gerado por `tools/make_launcher_icon.py`.
 
 ## Decisões e desvios do briefing
 
@@ -120,7 +159,7 @@ Defina `JAVA_HOME` para um JDK 17 e rode na raiz do projeto.
 .\gradlew.bat :app:assembleRelease
 ```
 
-- O primeiro comando roda na JVM (64 testes no `:domain`: casos de uso, interpretação de links, incluindo URLs reais que links curtos resolveram, as regras de crescimento do cenário e as colunas da grade; 38 nos ViewModels do `:app`, com MockK e `MainDispatcherRule`). O segundo precisa de um aparelho ou emulador conectado (51 testes de UI Compose nas telas stateless do `:app`; 13 testes de Room e DataStore no `:data`). O `connectedAndroidTest` desinstala o app do aparelho ao terminar.
+- O primeiro comando roda na JVM (95 testes no `:domain`: casos de uso, interpretação de links, incluindo URLs reais que links curtos resolveram, as regras de crescimento do cenário, as colunas da grade, a leitura do texto compartilhado, o modo de transporte e o plano dos atalhos do launcher; 63 no `:app`: os ViewModels, com MockK e `MainDispatcherRule`, e os ids dos atalhos). O segundo precisa de um aparelho ou emulador conectado (63 testes instrumentados no `:app`: UI Compose nas telas stateless e os atalhos do launcher; 18 testes de Room, da migração 1 → 2 e do DataStore no `:data`). O `connectedAndroidTest` desinstala o app do aparelho ao terminar.
 - `domain/src/testFixtures` guarda o `FakeLocationRepository` e o `FakeSettingsRepository`, compartilhados entre os testes do `:domain` e dos ViewModels do `:app`.
 - **Assinatura do release:** o `assembleRelease` lê `keystore.properties` na raiz (ignorado pelo git) com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`. Sem esse arquivo, o APK de release sai sem assinar. O R8 e o encolhimento de recursos ficam ligados no release.
 - O build de debug usa o sufixo `.debug` no `applicationId`, então convive com o release no mesmo aparelho.

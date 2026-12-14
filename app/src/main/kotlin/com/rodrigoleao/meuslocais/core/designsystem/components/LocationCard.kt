@@ -77,7 +77,7 @@ fun LocationCard(
 
     BoxWithConstraints(modifier) {
         val look = remember(maxWidth) { CardLook.forWidth(maxWidth) }
-        val nameBoxHeight = with(LocalDensity.current) { (look.nameLineHeight * 2).toDp() }
+        val nameBoxHeight = with(LocalDensity.current) { (look.nameLineHeight * look.nameLines).toDp() }
         val hasActions = onToggleFavorite != null || onDetails != null || isFavorite
 
         PixelSurface(
@@ -126,9 +126,9 @@ fun LocationCard(
                     PixelSprite(icon.sprite, width = look.icon)
                 }
 
-                // O nome reserva sempre duas linhas (na altura do texto, que acompanha a fonte do sistema), então
-                // os cards de uma linha ficam do mesmo tamanho. Centralizado: com uma ou duas linhas sobra o mesmo
-                // espaço em cima e embaixo.
+                // O nome reserva sempre o máximo de linhas do tamanho do card (na altura do texto, que acompanha a
+                // fonte), então os cards de nome curto e longo ficam do mesmo tamanho. Centralizado: com menos
+                // linhas sobra o mesmo espaço em cima e embaixo.
                 Box(
                     Modifier.fillMaxWidth().padding(top = look.nameGap).heightIn(min = nameBoxHeight),
                     contentAlignment = Alignment.Center,
@@ -138,7 +138,7 @@ fun LocationCard(
                         style = PixelTheme.type.bodyStrong.copy(fontSize = look.nameSize, lineHeight = look.nameLineHeight),
                         color = ink,
                         textAlign = TextAlign.Center,
-                        maxLines = 2,
+                        maxLines = look.nameLines,
                     )
                 }
             }
@@ -170,18 +170,19 @@ private enum class CardLook(
     val glyph: Dp,
     val nameSize: TextUnit,
     val nameLineHeight: TextUnit,
+    val nameLines: Int,
     val nameGap: Dp,
     val actionRow: Dp?,
     val glyphInset: Dp,
 ) {
-    /** 2 colunas num celular: o desenho completo. */
-    Roomy(8.dp, 76.dp, 20.dp, 18.sp, 24.sp, 0.dp, null, 0.dp),
+    /** 2 colunas num celular: o desenho completo. A fonte é monoespaçada: 12sp dá ~13 letras por linha. */
+    Roomy(8.dp, 76.dp, 20.dp, 12.sp, 18.sp, 2, 0.dp, null, 0.dp),
 
-    /** 3 colunas num celular (card de ~110dp). */
-    Compact(6.dp, 59.dp, 17.dp, 14.sp, 18.sp, 2.dp, 36.dp, 4.dp),
+    /** 3 colunas num celular (card de ~110dp): 8sp dá ~12 letras por linha, em até três linhas. */
+    Compact(6.dp, 59.dp, 17.dp, 8.sp, 12.sp, 3, 2.dp, 36.dp, 4.dp),
 
-    /** 4 colunas num celular (card de ~85dp). */
-    Tiny(4.dp, 47.dp, 14.dp, 11.sp, 14.sp, 2.dp, 32.dp, 4.dp),
+    /** 4 colunas num celular (card de ~85dp): 6sp dá ~11 letras por linha, em até três linhas. */
+    Tiny(4.dp, 47.dp, 14.dp, 6.sp, 9.sp, 3, 2.dp, 32.dp, 4.dp),
     ;
 
     companion object {

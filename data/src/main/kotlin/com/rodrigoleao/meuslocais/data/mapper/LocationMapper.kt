@@ -2,6 +2,7 @@ package com.rodrigoleao.meuslocais.data.mapper
 
 import com.rodrigoleao.meuslocais.data.local.LocationEntity
 import com.rodrigoleao.meuslocais.domain.model.Location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 
 fun LocationEntity.toDomain(): Location = Location(
     id = id,
@@ -15,6 +16,7 @@ fun LocationEntity.toDomain(): Location = Location(
     sortOrder = sortOrder,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    travelMode = TravelMode.fromId(travelMode),
 )
 
 fun Location.toEntity(): LocationEntity = LocationEntity(
@@ -29,4 +31,5 @@ fun Location.toEntity(): LocationEntity = LocationEntity(
     sortOrder = sortOrder,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    travelMode = travelMode.id,
 )

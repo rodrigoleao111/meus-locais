@@ -8,6 +8,7 @@ import com.google.common.truth.Truth.assertThat
 import com.rodrigoleao.meuslocais.data.local.MeusLocaisDatabase
 import com.rodrigoleao.meuslocais.data.repository.LocationRepositoryImpl
 import com.rodrigoleao.meuslocais.domain.model.Location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -31,7 +32,12 @@ class LocationRepositoryTest {
     @After
     fun tearDown() = db.close()
 
-    private fun sample(name: String, favorite: Boolean = false, sortOrder: Int = 999) = Location(
+    private fun sample(
+        name: String,
+        favorite: Boolean = false,
+        sortOrder: Int = 999,
+        travelMode: TravelMode = TravelMode.DEFAULT,
+    ) = Location(
         name = name,
         mapsUrl = "https://www.google.com/maps/place/$name",
         destination = name,
@@ -42,7 +48,26 @@ class LocationRepositoryTest {
         sortOrder = sortOrder,
         createdAt = 1,
         updatedAt = 1,
+        travelMode = travelMode,
     )
+
+    @Test
+    fun modoDeTransporte_ficaGravadoEPodeSerTrocado() = runTest {
+        val ids = TravelMode.entries.map { repository.add(sample("Local ${it.id}", travelMode = it)) }
+
+        assertThat(ids.map { repository.getById(it)!!.travelMode }).containsExactlyElementsIn(TravelMode.entries).inOrder()
+
+        val first = repository.getById(ids.first())!!
+        repository.update(first.copy(travelMode = TravelMode.WALKING))
+        assertThat(repository.getById(first.id)!!.travelMode).isEqualTo(TravelMode.WALKING)
+    }
+
+    @Test
+    fun localSemModoInformadoVaiDeCarro() = runTest {
+        val id = repository.add(sample("A"))
+
+        assertThat(repository.getById(id)!!.travelMode).isEqualTo(TravelMode.DRIVING)
+    }
 
     @Test
     fun add_geraIdLocalEColocaNoFimIgnorandoOSortOrderRecebido() = runTest {

@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import com.rodrigoleao.meuslocais.MainDispatcherRule
 import com.rodrigoleao.meuslocais.domain.FakeLocationRepository
 import com.rodrigoleao.meuslocais.domain.location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.usecase.BuildDirectionsUrlUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.DeleteLocationUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.GetLocationByIdUseCase
@@ -50,6 +51,27 @@ class DetailsViewModelTest {
         assertThat(content.location.iconId).isEqualTo("gym")
         assertThat(content.location.destination).isEqualTo("Smart Fit")
         assertThat(content.location.routeUrl).startsWith("https://www.google.com/maps/dir/?api=1")
+    }
+
+    @Test
+    fun `o modo de transporte do local aparece nos detalhes e na rota`() = runTest {
+        repository.update(location(id = 7, name = "Academia", destination = "Smart Fit", travelMode = TravelMode.BICYCLING))
+        val viewModel = viewModel()
+
+        val content = viewModel.uiState.value as DetailsState.Content
+
+        assertThat(content.location.travelMode).isEqualTo(TravelMode.BICYCLING)
+        assertThat(content.location.routeUrl).endsWith("&travelmode=bicycling")
+    }
+
+    @Test
+    fun `local sem modo salvo abre a rota de carro`() = runTest {
+        val viewModel = viewModel()
+
+        val content = viewModel.uiState.value as DetailsState.Content
+
+        assertThat(content.location.travelMode).isEqualTo(TravelMode.DRIVING)
+        assertThat(content.location.routeUrl).endsWith("&travelmode=driving")
     }
 
     @Test

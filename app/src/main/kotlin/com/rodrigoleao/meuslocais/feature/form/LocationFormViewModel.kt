@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rodrigoleao.meuslocais.domain.maps.MapsLinkError
 import com.rodrigoleao.meuslocais.domain.maps.MapsUrls
+import com.rodrigoleao.meuslocais.domain.maps.SharedPlaceParser
 import com.rodrigoleao.meuslocais.domain.model.Location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.usecase.AddLocationUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.GetLocationByIdUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.NameError
@@ -14,6 +16,7 @@ import com.rodrigoleao.meuslocais.domain.usecase.SaveLocationResult
 import com.rodrigoleao.meuslocais.domain.usecase.UpdateLocationUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.ValidateMapsLinkUseCase
 import com.rodrigoleao.meuslocais.navigation.ARG_ID
+import com.rodrigoleao.meuslocais.navigation.ARG_SHARED
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -46,6 +49,7 @@ sealed interface FormEvent {
     data object SaveFailed : FormEvent
     data object ClipboardEmpty : FormEvent
     data object ClipboardHasNoLink : FormEvent
+    data object SharedHasNoLink : FormEvent
 }
 
 /**
@@ -70,8 +74,18 @@ class LocationFormViewModel @Inject constructor(
 
     val iconId: StateFlow<String> = savedStateHandle.getStateFlow(KEY_ICON, Location.DEFAULT_ICON_ID)
 
+    /** `TravelMode.id`: um `String` cabe no `SavedStateHandle` sem `Parcelable`. Use [TravelMode.fromId] para ler. */
+    val travelModeId: StateFlow<String> = savedStateHandle.getStateFlow(KEY_TRAVEL_MODE, TravelMode.DEFAULT.id)
+
+    private val travelMode: TravelMode get() = TravelMode.fromId(travelModeId.value)
+
+    // O link pode já vir preenchido (processo recriado), e o aviso "reconhecido" precisa acompanhá-lo.
     private val _uiState = MutableStateFlow(
-        FormUiState(isEditing = locationId != null, isLoading = locationId != null),
+        FormUiState(
+            isEditing = locationId != null,
+            isLoading = locationId != null,
+            linkRecognized = validateLink.looksLikeMapsLink(link.value),
+        ),
     )
     val uiState: StateFlow<FormUiState> = _uiState.asStateFlow()
 
@@ -79,7 +93,24 @@ class LocationFormViewModel @Inject constructor(
     val events: Flow<FormEvent> = _events.receiveAsFlow()
 
     init {
-        if (locationId != null) loadExisting(locationId)
+        if (locationId != null) loadExisting(locationId) else applyShared(savedStateHandle.get<String>(ARG_SHARED))
+    }
+
+    /**
+     * Cadastro aberto pelo "Compartilhar" do Maps: já preenche o link e, se o campo estiver vazio,
+     * sugere o nome. Só acontece uma vez: se o processo for recriado, o que o usuário editou vale mais.
+     */
+    private fun applyShared(sharedText: String?) {
+        if (sharedText.isNullOrBlank() || savedStateHandle.get<Boolean>(KEY_SHARED_APPLIED) == true) return
+        savedStateHandle[KEY_SHARED_APPLIED] = true
+
+        val place = SharedPlaceParser.parse(sharedText)
+        if (place == null) {
+            viewModelScope.launch { _events.send(FormEvent.SharedHasNoLink) }
+            return
+        }
+        onLinkChange(place.link)
+        if (name.value.isBlank()) place.suggestedName?.let(::onNameChange)
     }
 
     private fun loadExisting(id: Long) {
@@ -95,6 +126,7 @@ class LocationFormViewModel @Inject constructor(
                 savedStateHandle[KEY_NAME] = location.name
                 savedStateHandle[KEY_LINK] = location.mapsUrl
                 savedStateHandle[KEY_ICON] = location.iconId
+                savedStateHandle[KEY_TRAVEL_MODE] = location.travelMode.id
                 savedStateHandle[KEY_LOADED] = true
             }
             _uiState.update {
@@ -110,6 +142,10 @@ class LocationFormViewModel @Inject constructor(
 
     fun onIconChange(iconId: String) {
         savedStateHandle[KEY_ICON] = iconId
+    }
+
+    fun onTravelModeChange(mode: TravelMode) {
+        savedStateHandle[KEY_TRAVEL_MODE] = mode.id
     }
 
     fun onLinkChange(value: String) {
@@ -137,9 +173,9 @@ class LocationFormViewModel @Inject constructor(
         viewModelScope.launch {
             val result = try {
                 if (locationId == null) {
-                    addLocation(name.value, link.value, iconId.value)
+                    addLocation(name.value, link.value, iconId.value, travelMode)
                 } else {
-                    updateLocation(locationId, name.value, link.value, iconId.value)
+                    updateLocation(locationId, name.value, link.value, iconId.value, travelMode)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -172,6 +208,8 @@ class LocationFormViewModel @Inject constructor(
         const val KEY_NAME = "name"
         const val KEY_LINK = "link"
         const val KEY_ICON = "icon"
+        const val KEY_TRAVEL_MODE = "travelMode"
         const val KEY_LOADED = "loaded"
+        const val KEY_SHARED_APPLIED = "sharedApplied"
     }
 }

@@ -13,6 +13,7 @@ import com.rodrigoleao.meuslocais.domain.usecase.GetLocationByIdUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.GetLocationsUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.ObserveGridColumnsUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.ObserveThemeUseCase
+import com.rodrigoleao.meuslocais.domain.usecase.PlanShortcutsUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.ReorderLocationsUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.SetGridColumnsUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.SetThemeUseCase
@@ -77,6 +78,9 @@ object AppModule {
 
     @Provides
     fun buildDirectionsUrl() = BuildDirectionsUrlUseCase()
+
+    @Provides
+    fun planShortcuts() = PlanShortcutsUseCase()
 
     @Provides
     fun observeTheme(repository: SettingsRepository) = ObserveThemeUseCase(repository)

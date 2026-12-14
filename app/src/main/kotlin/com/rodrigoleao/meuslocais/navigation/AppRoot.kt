@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,11 +41,24 @@ private val BottomBarItems = listOf(
     BottomBarItem(Routes.SETTINGS, R.string.nav_settings, GlyphArt.GEAR),
 )
 
-/** Raiz da interface: o grafo de telas e, nas três principais, a barra de navegação inferior. */
+/**
+ * Raiz da interface: o grafo de telas e, nas três principais, a barra de navegação inferior.
+ *
+ * [sharedText] é o que outro app compartilhou: assim que a abertura termina, vira um cadastro já preenchido
+ * e [onSharedTextHandled] avisa que ele foi usado.
+ */
 @Composable
-fun AppRoot() {
+fun AppRoot(sharedText: String? = null, onSharedTextHandled: () -> Unit = {}) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+
+    LaunchedEffect(sharedText, currentRoute) {
+        if (sharedText != null && currentRoute != null && currentRoute != Routes.SPLASH) {
+            // Volta à Home antes: se o usuário estava em outra tela ou num cadastro, o novo local tem prioridade.
+            navController.navigate(Routes.add(sharedText)) { popUpTo(Routes.HOME) }
+            onSharedTextHandled()
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(PixelTheme.colors.background)) {
         AppNavHost(navController, Modifier.weight(1f))
@@ -91,7 +105,7 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier = Mo
             HomeScreen(
                 unlocked = unlocked,
                 onUnlockedShown = { entry.savedStateHandle[RESULT_UNLOCKED] = false },
-                onAdd = { navController.navigate(Routes.ADD) },
+                onAdd = { navController.navigate(Routes.add()) },
                 onDetails = { navController.navigate(Routes.details(it)) },
             )
         }
@@ -108,7 +122,16 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier = Mo
             ManageLocationsScreen(onBack = back, onEdit = { navController.navigate(Routes.edit(it)) })
         }
 
-        composable(Routes.ADD) { entry ->
+        composable(
+            route = Routes.ADD,
+            arguments = listOf(
+                navArgument(ARG_SHARED) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { entry ->
             FormDestination(navController, entry, resultKey = RESULT_UNLOCKED)
         }
 

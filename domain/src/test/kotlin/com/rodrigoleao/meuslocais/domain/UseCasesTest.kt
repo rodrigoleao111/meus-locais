@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.rodrigoleao.meuslocais.domain.maps.MapsLinkError
 import com.rodrigoleao.meuslocais.domain.maps.MapsLinkResult
 import com.rodrigoleao.meuslocais.domain.model.Location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.repository.MapsLinkResolver
 import com.rodrigoleao.meuslocais.domain.usecase.AddLocationUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.BuildDirectionsUrlUseCase
@@ -128,6 +129,20 @@ class AddLocationUseCaseTest {
         assertThat(saved.mapsUrl).isEqualTo(SHORT_LINK)
         assertThat(saved.latitude).isEqualTo(-23.5873788)
     }
+
+    @Test
+    fun `sem modo de transporte o local e salvo para ir de carro`() = runTest {
+        add("Casa", LONG_LINK, "home")
+
+        assertThat(repository.current.single().travelMode).isEqualTo(TravelMode.DRIVING)
+    }
+
+    @Test
+    fun `o modo de transporte escolhido e salvo`() = runTest {
+        TravelMode.entries.forEach { mode -> add("Casa ${mode.id}", LONG_LINK, "home", mode) }
+
+        assertThat(repository.current.map { it.travelMode }).containsExactlyElementsIn(TravelMode.entries).inOrder()
+    }
 }
 
 class UpdateLocationUseCaseTest {
@@ -180,6 +195,26 @@ class UpdateLocationUseCaseTest {
     fun `local inexistente devolve NotFound`() = runTest {
         assertThat(update(7, "Casa", LONG_LINK, "home")).isEqualTo(SaveLocationResult.NotFound)
     }
+
+    @Test
+    fun `trocar o modo de transporte mexe so nele`() = runTest {
+        val result = update(1, "Casa", SHORT_LINK, "home", TravelMode.WALKING)
+
+        assertThat(result).isEqualTo(SaveLocationResult.Success(1))
+        val saved = repository.current.single()
+        assertThat(saved.travelMode).isEqualTo(TravelMode.WALKING)
+        assertThat(saved.mapsUrl).isEqualTo(SHORT_LINK)
+        assertThat(saved.name).isEqualTo("Casa")
+    }
+
+    @Test
+    fun `sem informar o modo, o que estava salvo e mantido`() = runTest {
+        repository.update(original.copy(travelMode = TravelMode.TRANSIT))
+
+        update(1, "Casa nova", SHORT_LINK, "home")
+
+        assertThat(repository.current.single().travelMode).isEqualTo(TravelMode.TRANSIT)
+    }
 }
 
 class BuildDirectionsUrlUseCaseTest {
@@ -207,6 +242,22 @@ class BuildDirectionsUrlUseCaseTest {
         val url = build(location(latitude = 0.0001, longitude = 0.0))
 
         assertThat(url).contains("destination=0.0001%2C0&")
+    }
+
+    @Test
+    fun `cada local abre a rota no seu modo de transporte`() {
+        val expected = mapOf(
+            TravelMode.DRIVING to "driving",
+            TravelMode.WALKING to "walking",
+            TravelMode.TRANSIT to "transit",
+            TravelMode.BICYCLING to "bicycling",
+        )
+
+        expected.forEach { (mode, param) ->
+            val url = build(location(latitude = -23.5505, longitude = -46.6333, travelMode = mode))
+
+            assertThat(url).isEqualTo("https://www.google.com/maps/dir/?api=1&destination=-23.5505%2C-46.6333&travelmode=$param")
+        }
     }
 
     @Test

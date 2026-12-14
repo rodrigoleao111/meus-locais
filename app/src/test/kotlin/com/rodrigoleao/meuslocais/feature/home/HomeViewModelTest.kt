@@ -6,6 +6,7 @@ import com.rodrigoleao.meuslocais.domain.FakeLocationRepository
 import com.rodrigoleao.meuslocais.domain.FakeSettingsRepository
 import com.rodrigoleao.meuslocais.domain.location
 import com.rodrigoleao.meuslocais.domain.model.GridColumns
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.usecase.BuildDirectionsUrlUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.GetLocationsUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.ObserveGridColumnsUseCase
@@ -62,6 +63,17 @@ class HomeViewModelTest {
         assertThat(state.totalCount).isEqualTo(3)
         assertThat(state.locations.map { it.name }).containsExactly("Casa", "Café da Maria", "Academia").inOrder()
         assertThat(state.locations.first().routeUrl).startsWith("https://www.google.com/maps/dir/?api=1&destination=")
+    }
+
+    @Test
+    fun `cada card abre a rota no modo de transporte do seu local`() = runTest {
+        repository.update(location(id = 2, name = "Café da Maria", sortOrder = 1, travelMode = TravelMode.WALKING))
+        repository.update(location(id = 3, name = "Academia", sortOrder = 2, travelMode = TravelMode.TRANSIT))
+        val viewModel = collecting(viewModel())
+
+        val modes = viewModel.uiState.value.locations.map { it.routeUrl!!.substringAfter("travelmode=") }
+
+        assertThat(modes).containsExactly("driving", "walking", "transit").inOrder()
     }
 
     @Test

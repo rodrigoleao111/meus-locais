@@ -7,11 +7,15 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -22,8 +26,10 @@ import com.rodrigoleao.meuslocais.core.designsystem.theme.MeusLocaisTheme
 import com.rodrigoleao.meuslocais.domain.maps.MapsLinkError
 import com.rodrigoleao.meuslocais.domain.model.GridColumns
 import com.rodrigoleao.meuslocais.domain.model.ThemeMode
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.usecase.NameError
 import com.rodrigoleao.meuslocais.feature.common.LocationUi
+import com.rodrigoleao.meuslocais.feature.common.labelRes
 import com.rodrigoleao.meuslocais.feature.details.DetailsContent
 import com.rodrigoleao.meuslocais.feature.details.DetailsUi
 import com.rodrigoleao.meuslocais.feature.form.FormUiState
@@ -54,11 +60,16 @@ class FormDetailsSettingsContentTest {
         onLinkChange: (String) -> Unit = {},
         onPaste: () -> Unit = {},
         onPickIcon: () -> Unit = {},
+        travelMode: TravelMode = TravelMode.DEFAULT,
+        onTravelModeChange: (TravelMode) -> Unit = {},
         onSave: () -> Unit = {},
         onBack: () -> Unit = {},
     ) = compose.setContent {
         MeusLocaisTheme(ThemeMode.DAY) {
-            LocationFormContent(state, name, link, "other", onNameChange, onLinkChange, onPaste, onPickIcon, onSave, onBack)
+            LocationFormContent(
+                state, name, link, "other", travelMode,
+                onNameChange, onLinkChange, onPaste, onPickIcon, onTravelModeChange, onSave, onBack,
+            )
         }
     }
 
@@ -84,7 +95,10 @@ class FormDetailsSettingsContentTest {
         var link by mutableStateOf("")
         compose.setContent {
             MeusLocaisTheme(ThemeMode.DAY) {
-                LocationFormContent(FormUiState(), name, link, "other", { name = it }, { link = it }, {}, {}, {}, {})
+                LocationFormContent(
+                    FormUiState(), name, link, "other", TravelMode.DEFAULT,
+                    { name = it }, { link = it }, {}, {}, {}, {}, {},
+                )
             }
         }
 
@@ -116,6 +130,27 @@ class FormDetailsSettingsContentTest {
         assertThat(pasted).isEqualTo(1)
         assertThat(saved).isEqualTo(1)
         assertThat(iconRequested).isEqualTo(1)
+    }
+
+    @Test
+    fun formularioOferecaOsQuatroModosEMarcaOAtual() {
+        // O seletor fica abaixo da dobra em aparelhos baixos: o teste rola até cada opção.
+        form(travelMode = TravelMode.WALKING)
+
+        TravelMode.entries.forEach { mode ->
+            val option = compose.onNode(hasText(str(mode.labelRes())) and hasClickAction()).performScrollTo()
+            if (mode == TravelMode.WALKING) option.assertIsSelected() else option.assertIsNotSelected()
+        }
+    }
+
+    @Test
+    fun escolherUmModoDeTransporteAvisaAEscolha() {
+        var chosen: TravelMode? = null
+        form(onTravelModeChange = { chosen = it })
+
+        compose.onNode(hasText(str(R.string.travel_transit)) and hasClickAction()).performScrollTo().performClick()
+
+        assertThat(chosen).isEqualTo(TravelMode.TRANSIT)
     }
 
     @Test
@@ -152,17 +187,20 @@ class FormDetailsSettingsContentTest {
         destination = "Smart Fit - Av. Paulista",
         routeUrl = "https://www.google.com/maps/dir/?api=1&destination=x",
         createdAt = 1_700_000_000_000,
+        travelMode = TravelMode.DEFAULT,
     )
 
     private fun details(
         location: DetailsUi = details,
         onOpenRoute: () -> Unit = {},
+        canPinShortcut: Boolean = false,
+        onPinShortcut: () -> Unit = {},
         onToggleFavorite: () -> Unit = {},
         onEdit: () -> Unit = {},
         onDelete: () -> Unit = {},
     ) = compose.setContent {
         MeusLocaisTheme(ThemeMode.NIGHT) {
-            DetailsContent(location, onBack = {}, onOpenRoute, onToggleFavorite, onEdit, onDelete)
+            DetailsContent(location, onBack = {}, onOpenRoute, canPinShortcut, onPinShortcut, onToggleFavorite, onEdit, onDelete)
         }
     }
 
@@ -173,6 +211,42 @@ class FormDetailsSettingsContentTest {
         compose.onNodeWithText("Treino").assertIsDisplayed()
         compose.onNodeWithText("Smart Fit - Av. Paulista").assertIsDisplayed()
         compose.onNodeWithText(str(R.string.icon_gym)).assertIsDisplayed()
+    }
+
+    @Test
+    fun detalhesMostraComoIrDeCadaLocal() {
+        var shown by mutableStateOf(details)
+        compose.setContent {
+            MeusLocaisTheme(ThemeMode.NIGHT) {
+                DetailsContent(
+                    shown, onBack = {}, onOpenRoute = {}, canPinShortcut = false, onPinShortcut = {},
+                    onToggleFavorite = {}, onEdit = {}, onDelete = {},
+                )
+            }
+        }
+        compose.onNodeWithText(str(R.string.details_travel_label).uppercase()).performScrollTo().assertIsDisplayed()
+
+        TravelMode.entries.forEach { mode ->
+            shown = details.copy(travelMode = mode)
+            compose.onNodeWithText(str(mode.labelRes())).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun detalhesOfereceFixarNaTelaInicialQuandoOLauncherPermite() {
+        var pinned = 0
+        details(canPinShortcut = true, onPinShortcut = { pinned++ })
+
+        compose.onNodeWithText(button(R.string.details_pin_shortcut)).performScrollTo().assertIsDisplayed().performClick()
+
+        assertThat(pinned).isEqualTo(1)
+    }
+
+    @Test
+    fun detalhesEscondeFixarNaTelaInicialQuandoOLauncherNaoPermite() {
+        details(canPinShortcut = false)
+
+        compose.onNodeWithText(button(R.string.details_pin_shortcut)).assertDoesNotExist()
     }
 
     @Test
@@ -299,7 +373,8 @@ class FormDetailsSettingsContentTest {
         settings(ThemeMode.NIGHT)
 
         compose.onNode(isSelected and androidx.compose.ui.test.hasText(button(R.string.settings_theme_night))).assertIsDisplayed()
-        compose.onNodeWithText(str(R.string.settings_version, "1.0.0")).assertIsDisplayed()
+        // A tela rola: em aparelhos baixos (tablet em paisagem) a versão fica abaixo da dobra.
+        compose.onNodeWithText(str(R.string.settings_version, "1.0.0")).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -351,8 +426,8 @@ class FormDetailsSettingsContentTest {
         var rated = 0
         settings(ThemeMode.DAY, onManage = { managed++ }, onRate = { rated++ })
 
-        compose.onNodeWithText(str(R.string.settings_manage)).performClick()
-        compose.onNodeWithText(str(R.string.settings_rate)).performClick()
+        compose.onNodeWithText(str(R.string.settings_manage)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.settings_rate)).performScrollTo().performClick()
 
         assertThat(managed).isEqualTo(1)
         assertThat(rated).isEqualTo(1)

@@ -9,20 +9,24 @@ App Android nativo que guarda seus destinos como atalhos numa grade. Cole o link
 <table>
   <tr>
     <td align="center">
-      <img src="docs/screenshots/01_inicio_2_colunas.png" width="180"/><br/>
+      <img src="docs/screenshots/01_inicio_2_colunas.png" width="150"/><br/>
       <sub><b>Início, 2 colunas</b><br/>Grade de atalhos com busca, o cenário que cresce a cada local salvo e o botão flutuante de adicionar. Favoritos têm borda amarela e estrela cheia.</sub>
     </td>
     <td align="center">
-      <img src="docs/screenshots/02_inicio_3_colunas.png" width="180"/><br/>
+      <img src="docs/screenshots/02_inicio_3_colunas.png" width="150"/><br/>
       <sub><b>3 colunas</b><br/>Os cards encolhem e a estrela e o "i" passam para uma fileira acima do ícone.</sub>
     </td>
     <td align="center">
-      <img src="docs/screenshots/03_inicio_4_colunas.png" width="180"/><br/>
-      <sub><b>4 colunas</b><br/>Mais locais por tela, com o nome em até duas linhas.</sub>
+      <img src="docs/screenshots/03_inicio_4_colunas.png" width="150"/><br/>
+      <sub><b>4 colunas</b><br/>Mais locais por tela, com o nome em até três linhas.</sub>
     </td>
     <td align="center">
-      <img src="docs/screenshots/04_ajustes.png" width="180"/><br/>
+      <img src="docs/screenshots/04_ajustes.png" width="150"/><br/>
       <sub><b>Ajustes</b><br/>Tema Noite ou Dia, número de colunas da grade e gerenciamento dos locais.</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/05_modo_de_transporte.png" width="150"/><br/>
+      <sub><b>Como ir</b><br/>Cada local abre a rota no seu modo: carro, a pé, transporte público ou bicicleta.</sub>
     </td>
   </tr>
 </table>
@@ -32,11 +36,14 @@ App Android nativo que guarda seus destinos como atalhos numa grade. Cole o link
 ## Funcionalidades
 
 - **Salvar destinos:** link do Google Maps (longo ou encurtado, e também o texto do "Compartilhar"), nome de até 24 caracteres e um entre 17 ícones pixel art. Dá para editar e excluir.
+- **Compartilhar direto do Maps:** no Google Maps, toque em Compartilhar e escolha Meus Locais. O cadastro abre com o link e o nome do lugar já preenchidos.
 - **Rota com um toque:** abre o Google Maps pela URL oficial de direções, sem origem, então ele usa a localização atual do aparelho. Se o Maps não estiver instalado, abre no navegador.
+- **Modo de transporte por local:** carro, a pé, transporte público ou bicicleta, escolhido no cadastro. A rota abre no modo do local.
+- **Atalhos do launcher:** o toque longo no ícone do app mostra os favoritos e abre a rota direto, e qualquer local pode ser fixado na tela inicial pelos Detalhes.
 - **Favoritos** numa aba própria, **busca** por nome (ignora acentos e maiúsculas) e **reordenação** arrastando os cards.
 - **Grade de 2, 3 ou 4 colunas**, escolhida nos Ajustes, com o card se ajustando à largura de cada opção.
 - **Cenário que cresce:** a cada local salvo, o banner da Home ganha uma peça (uma pessoa, uma casa, um carro, um prédio que ganha andares, postes), até 26 locais.
-- **Temas Noite e Dia**, com um design system pixel art próprio, sem Material.
+- **Temas Noite e Dia**, com um design system pixel art próprio, sem Material, e a fonte Press Start 2P em todos os textos.
 - **Offline:** tudo fica no aparelho. A única conexão de rede serve para abrir links curtos (`maps.app.goo.gl` e `goo.gl/maps`) na hora de salvar.
 
 O app prefere recusar a abrir uma rota errada: um link que só mostra uma região do mapa, um `place_id` sem coordenadas ou um domínio que não é do Google não vira destino.

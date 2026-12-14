@@ -9,6 +9,11 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
+    <!-- Para a tela que só repassa o toque do atalho para o Maps: transparente e sem animação, para não piscar nada. -->
+    <style name="Theme.MeusLocais.Invisible" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <!-- Abertura do sistema (Android 12+ usa a tela nativa; abaixo disso, a biblioteca de compatibilidade). -->
     <style name="Theme.MeusLocais.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/window_background</item>

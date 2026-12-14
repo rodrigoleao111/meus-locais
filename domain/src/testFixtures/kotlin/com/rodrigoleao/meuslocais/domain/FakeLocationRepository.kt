@@ -1,6 +1,7 @@
 package com.rodrigoleao.meuslocais.domain
 
 import com.rodrigoleao.meuslocais.domain.model.Location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.repository.LocationRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,4 +63,7 @@ fun location(
     sortOrder: Int = 0,
     createdAt: Long = 1_000,
     updatedAt: Long = 1_000,
-) = Location(id, name, mapsUrl, destination, latitude, longitude, iconId, isFavorite, sortOrder, createdAt, updatedAt)
+    travelMode: TravelMode = TravelMode.DEFAULT,
+) = Location(
+    id, name, mapsUrl, destination, latitude, longitude, iconId, isFavorite, sortOrder, createdAt, updatedAt, travelMode,
+)

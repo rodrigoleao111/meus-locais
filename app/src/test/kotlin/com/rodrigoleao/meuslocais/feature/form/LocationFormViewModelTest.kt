@@ -7,6 +7,7 @@ import com.rodrigoleao.meuslocais.domain.FakeLocationRepository
 import com.rodrigoleao.meuslocais.domain.location
 import com.rodrigoleao.meuslocais.domain.maps.MapsLinkError
 import com.rodrigoleao.meuslocais.domain.model.Location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.repository.LocationRepository
 import com.rodrigoleao.meuslocais.domain.repository.MapsLinkResolver
 import com.rodrigoleao.meuslocais.domain.usecase.AddLocationUseCase
@@ -160,6 +161,109 @@ class LocationFormViewModelTest {
     }
 
     @Test
+    fun `cadastro aberto pelo compartilhar ja vem com o link e o nome sugerido`() = runTest {
+        val handle = SavedStateHandle(mapOf("shared" to "Parque Ibirapuera\nAv. Pedro Álvares Cabral\nhttps://maps.app.goo.gl/AbCdEf123"))
+
+        val viewModel = viewModel(FakeLocationRepository(), handle)
+
+        assertThat(viewModel.link.value).isEqualTo("https://maps.app.goo.gl/AbCdEf123")
+        assertThat(viewModel.name.value).isEqualTo("Parque Ibirapuera")
+        assertThat(viewModel.uiState.value.linkRecognized).isTrue()
+    }
+
+    @Test
+    fun `cadastro compartilhado so com o link deixa o nome em branco`() = runTest {
+        val viewModel = viewModel(FakeLocationRepository(), SavedStateHandle(mapOf("shared" to longLink)))
+
+        assertThat(viewModel.link.value).isEqualTo(longLink)
+        assertThat(viewModel.name.value).isEmpty()
+    }
+
+    @Test
+    fun `o nome sugerido respeita o limite de caracteres`() = runTest {
+        val handle = SavedStateHandle(mapOf("shared" to "${"C".repeat(60)}\nhttps://maps.app.goo.gl/AbCdEf123"))
+
+        val viewModel = viewModel(FakeLocationRepository(), handle)
+
+        assertThat(viewModel.name.value).hasLength(Location.NAME_MAX_LENGTH)
+    }
+
+    @Test
+    fun `o nome ja preenchido nao e trocado pelo sugerido`() = runTest {
+        val handle = SavedStateHandle(mapOf("shared" to "Parque\nhttps://maps.app.goo.gl/AbCdEf123", "name" to "Meu nome"))
+
+        val viewModel = viewModel(FakeLocationRepository(), handle)
+
+        assertThat(viewModel.name.value).isEqualTo("Meu nome")
+        assertThat(viewModel.link.value).isEqualTo("https://maps.app.goo.gl/AbCdEf123")
+    }
+
+    @Test
+    fun `texto compartilhado sem link do Maps avisa e deixa o formulario vazio`() = runTest {
+        val viewModel = viewModel(FakeLocationRepository(), SavedStateHandle(mapOf("shared" to "oi, tudo bem?")))
+
+        assertThat(viewModel.events.first()).isEqualTo(FormEvent.SharedHasNoLink)
+        assertThat(viewModel.link.value).isEmpty()
+        assertThat(viewModel.name.value).isEmpty()
+    }
+
+    @Test
+    fun `depois que o processo e recriado o que o usuario editou vence o compartilhado`() = runTest {
+        val handle = SavedStateHandle(
+            mapOf(
+                "shared" to "Parque\nhttps://maps.app.goo.gl/AbCdEf123",
+                "sharedApplied" to true,
+                "name" to "Editado",
+                "link" to longLink,
+            ),
+        )
+
+        val viewModel = viewModel(FakeLocationRepository(), handle)
+
+        assertThat(viewModel.name.value).isEqualTo("Editado")
+        assertThat(viewModel.link.value).isEqualTo(longLink)
+    }
+
+    @Test
+    fun `cadastro compartilhado salva como qualquer outro`() = runTest {
+        val repository = FakeLocationRepository()
+        val handle = SavedStateHandle(mapOf("shared" to "Parque Ibirapuera\n$longLink"))
+        val viewModel = viewModel(repository, handle)
+
+        viewModel.onSave()
+
+        assertThat(viewModel.events.first()).isEqualTo(FormEvent.Saved(wasEditing = false))
+        assertThat(repository.current.single().name).isEqualTo("Parque Ibirapuera")
+    }
+
+    @Test
+    fun `um link restaurado depois que o processo e recriado continua reconhecido`() = runTest {
+        val handle = SavedStateHandle(mapOf("link" to longLink, "name" to "Parque"))
+
+        val viewModel = viewModel(FakeLocationRepository(), handle)
+
+        assertThat(viewModel.uiState.value.linkRecognized).isTrue()
+    }
+
+    @Test
+    fun `um texto restaurado que nao e link do Maps nao e reconhecido`() = runTest {
+        val handle = SavedStateHandle(mapOf("link" to "ainda digitando"))
+
+        val viewModel = viewModel(FakeLocationRepository(), handle)
+
+        assertThat(viewModel.uiState.value.linkRecognized).isFalse()
+    }
+
+    @Test
+    fun `sem texto compartilhado o cadastro abre vazio`() = runTest {
+        val viewModel = viewModel(FakeLocationRepository())
+
+        assertThat(viewModel.link.value).isEmpty()
+        assertThat(viewModel.name.value).isEmpty()
+        assertThat(viewModel.uiState.value.linkRecognized).isFalse()
+    }
+
+    @Test
     fun `erro inesperado ao gravar libera o botao e avisa`() = runTest {
         val repository = mockk<LocationRepository>()
         coEvery { repository.add(any()) } throws IllegalStateException("banco indisponivel")
@@ -225,5 +329,71 @@ class LocationFormViewModelTest {
         val viewModel = viewModel(repository, handle)
 
         assertThat(viewModel.name.value).isEqualTo("Digitado")
+    }
+
+    // --- modo de transporte ---
+
+    @Test
+    fun `um cadastro novo comeca no modo carro`() = runTest {
+        val viewModel = viewModel(FakeLocationRepository())
+
+        assertThat(TravelMode.fromId(viewModel.travelModeId.value)).isEqualTo(TravelMode.DRIVING)
+    }
+
+    @Test
+    fun `o modo escolhido e salvo com o local novo`() = runTest {
+        val repository = FakeLocationRepository()
+        val viewModel = viewModel(repository)
+        viewModel.onLinkChange(longLink)
+        viewModel.onNameChange("Parque")
+        viewModel.onTravelModeChange(TravelMode.BICYCLING)
+
+        viewModel.onSave()
+
+        assertThat(viewModel.events.first()).isEqualTo(FormEvent.Saved(wasEditing = false))
+        assertThat(repository.current.single().travelMode).isEqualTo(TravelMode.BICYCLING)
+    }
+
+    @Test
+    fun `editar carrega o modo salvo e trocar so o modo mantem o resto`() = runTest {
+        val repository = FakeLocationRepository(
+            listOf(location(id = 1, name = "Casa", mapsUrl = longLink, destination = "Parque", travelMode = TravelMode.TRANSIT)),
+        )
+        val viewModel = editing(repository)
+        assertThat(TravelMode.fromId(viewModel.travelModeId.value)).isEqualTo(TravelMode.TRANSIT)
+
+        viewModel.onTravelModeChange(TravelMode.WALKING)
+        viewModel.onSave()
+
+        assertThat(viewModel.events.first()).isEqualTo(FormEvent.Saved(wasEditing = true))
+        val saved = repository.current.single()
+        assertThat(saved.travelMode).isEqualTo(TravelMode.WALKING)
+        assertThat(saved.name).isEqualTo("Casa")
+        assertThat(saved.destination).isEqualTo("Parque")
+        coVerify(exactly = 0) { resolver.resolve(any()) }
+    }
+
+    @Test
+    fun `o modo escolhido vence o do banco depois que o processo e recriado`() = runTest {
+        val repository = FakeLocationRepository(listOf(location(id = 1, mapsUrl = longLink, travelMode = TravelMode.DRIVING)))
+        val handle = SavedStateHandle(
+            mapOf("id" to 1L, "name" to "Casa", "link" to longLink, "travelMode" to TravelMode.WALKING.id, "loaded" to true),
+        )
+
+        val viewModel = viewModel(repository, handle)
+
+        assertThat(TravelMode.fromId(viewModel.travelModeId.value)).isEqualTo(TravelMode.WALKING)
+    }
+
+    @Test
+    fun `um modo desconhecido guardado vira carro ao salvar`() = runTest {
+        val repository = FakeLocationRepository()
+        val handle = SavedStateHandle(mapOf("link" to longLink, "name" to "Parque", "travelMode" to "voando"))
+        val viewModel = viewModel(repository, handle)
+
+        viewModel.onSave()
+
+        assertThat(viewModel.events.first()).isEqualTo(FormEvent.Saved(wasEditing = false))
+        assertThat(repository.current.single().travelMode).isEqualTo(TravelMode.DRIVING)
     }
 }

@@ -67,12 +67,19 @@
     <string name="form_icon_label">Ícone</string>
     <string name="form_icon_hint">Toque para trocar</string>
     <string name="icons_title">Escolher ícone</string>
+    <string name="form_travel_label">Como ir</string>
+    <string name="form_travel_hint">A rota abre no Google Maps neste modo.</string>
+    <string name="travel_driving">Carro</string>
+    <string name="travel_walking">A pé</string>
+    <string name="travel_transit">Transporte público</string>
+    <string name="travel_bicycling">Bicicleta</string>
     <string name="form_preview_label">Prévia</string>
     <string name="form_preview_name_fallback">Seu local</string>
     <string name="form_save">Salvar local</string>
     <string name="form_saving">Verificando o link…</string>
     <string name="form_clipboard_empty">Nada para colar: a área de transferência está vazia.</string>
     <string name="form_clipboard_no_link">O texto copiado não tem um link do Google Maps.</string>
+    <string name="form_shared_no_link">O que foi compartilhado não tem um link do Google Maps.</string>
     <string name="form_updated">Local atualizado!</string>
 
     <!-- Erros de validação -->
@@ -88,10 +95,18 @@
     <string name="details_title">Detalhes</string>
     <string name="details_open_maps">Abrir no Google Maps</string>
     <string name="details_destination_label">Destino</string>
+    <string name="details_travel_label">Como ir</string>
     <string name="details_created">Salvo em %1$s</string>
+    <string name="details_pin_shortcut">Fixar na tela inicial</string>
     <string name="details_not_found">Este local não existe mais.</string>
     <string name="details_delete_title">Excluir local</string>
     <string name="details_delete_message">Deseja realmente excluir este local?</string>
+
+    <!-- Atalhos do launcher -->
+    <string name="shortcut_pin_requested">Confirme na janela do launcher para fixar o atalho.</string>
+    <string name="shortcut_pin_already">Este local já está na sua tela inicial.</string>
+    <string name="shortcut_pin_failed">O launcher não aceitou o pedido de atalho.</string>
+    <string name="shortcut_disabled_message">Este local foi excluído do Meus Locais.</string>
 
     <!-- Favoritos -->
     <string name="favorites_title">Favoritos</string>

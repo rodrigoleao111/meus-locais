@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,9 @@ import com.rodrigoleao.meuslocais.core.designsystem.components.rememberPixelToas
 import com.rodrigoleao.meuslocais.core.designsystem.sprites.GlyphArt
 import com.rodrigoleao.meuslocais.core.designsystem.sprites.IconCatalog
 import com.rodrigoleao.meuslocais.core.designsystem.theme.PixelTheme
+import com.rodrigoleao.meuslocais.core.shortcuts.LauncherShortcuts
+import com.rodrigoleao.meuslocais.feature.common.glyph
+import com.rodrigoleao.meuslocais.feature.common.labelRes
 import com.rodrigoleao.meuslocais.feature.common.rememberRouteOpener
 import java.text.DateFormat
 import java.util.Date
@@ -61,7 +65,12 @@ fun DetailsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val toast = rememberPixelToastState()
     val openRoute = rememberRouteOpener(toast)
+    val context = LocalContext.current
+    val canPinShortcut = remember(context) { LauncherShortcuts.canPin(context) }
     val updatedText = stringResource(R.string.form_updated)
+    val pinRequestedText = stringResource(R.string.shortcut_pin_requested)
+    val pinAlreadyText = stringResource(R.string.shortcut_pin_already)
+    val pinFailedText = stringResource(R.string.shortcut_pin_failed)
 
     // Excluído (aqui ou por outro caminho): não há mais o que mostrar.
     LaunchedEffect(state) {
@@ -80,6 +89,16 @@ fun DetailsScreen(
                 location = current.location,
                 onBack = onBack,
                 onOpenRoute = { openRoute(current.location.routeUrl) },
+                canPinShortcut = canPinShortcut,
+                onPinShortcut = {
+                    val place = current.location
+                    when {
+                        LauncherShortcuts.isPinned(context, place.id) -> toast.show(pinAlreadyText, ToastKind.Info)
+                        LauncherShortcuts.requestPin(context, place.id, place.name, place.iconId) ->
+                            toast.show(pinRequestedText, ToastKind.Info)
+                        else -> toast.show(pinFailedText, ToastKind.Error)
+                    }
+                },
                 onToggleFavorite = viewModel::onToggleFavorite,
                 onEdit = { onEdit(current.location.id) },
                 onDelete = viewModel::onDelete,
@@ -100,6 +119,8 @@ fun DetailsContent(
     location: DetailsUi,
     onBack: () -> Unit,
     onOpenRoute: () -> Unit,
+    canPinShortcut: Boolean,
+    onPinShortcut: () -> Unit,
     onToggleFavorite: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -177,6 +198,22 @@ fun DetailsContent(
                 )
             }
 
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PixelText(
+                    stringResource(R.string.details_travel_label).uppercase(),
+                    style = PixelTheme.type.heading,
+                    color = colors.title,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PixelSprite(location.travelMode.glyph(), width = 27.dp, tint = colors.textPrimary)
+                    PixelText(
+                        text = stringResource(location.travelMode.labelRes()),
+                        style = PixelTheme.type.body,
+                        color = colors.textPrimary,
+                    )
+                }
+            }
+
             PixelButton(
                 label = stringResource(R.string.details_open_maps),
                 onClick = onOpenRoute,
@@ -184,6 +221,16 @@ fun DetailsContent(
                 style = PixelButtonStyle.Accent,
                 glyph = GlyphArt.ARROW_RIGHT,
             )
+
+            if (canPinShortcut) {
+                PixelButton(
+                    label = stringResource(R.string.details_pin_shortcut),
+                    onClick = onPinShortcut,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = PixelButtonStyle.Neutral,
+                    glyph = GlyphArt.PIN,
+                )
+            }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PixelButton(

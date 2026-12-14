@@ -2,10 +2,11 @@ package com.rodrigoleao.meuslocais.domain.usecase
 
 import com.rodrigoleao.meuslocais.domain.maps.MapsLinkResult
 import com.rodrigoleao.meuslocais.domain.maps.MapsUrls
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.repository.LocationRepository
 
 /**
- * Edita nome, link e ícone de um local existente.
+ * Edita nome, link, ícone e modo de transporte de um local existente. Sem [travelMode], o modo salvo é mantido.
  *
  * Se o link não mudou, o destino já salvo é reaproveitado: assim editar nome/ícone funciona
  * totalmente offline, mesmo para links que foram cadastrados encurtados.
@@ -15,7 +16,13 @@ class UpdateLocationUseCase(
     private val validateLink: ValidateMapsLinkUseCase,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    suspend operator fun invoke(id: Long, name: String, link: String, iconId: String): SaveLocationResult {
+    suspend operator fun invoke(
+        id: Long,
+        name: String,
+        link: String,
+        iconId: String,
+        travelMode: TravelMode? = null,
+    ): SaveLocationResult {
         val current = repository.getById(id) ?: return SaveLocationResult.NotFound
 
         val cleanName = normalizeName(name)
@@ -42,6 +49,7 @@ class UpdateLocationUseCase(
             updated.copy(
                 name = cleanName,
                 iconId = iconId.ifBlank { current.iconId },
+                travelMode = travelMode ?: current.travelMode,
                 updatedAt = now(),
             ),
         )

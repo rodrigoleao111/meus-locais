@@ -2,24 +2,32 @@ package com.rodrigoleao.meuslocais.feature.form
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +46,7 @@ import com.rodrigoleao.meuslocais.core.designsystem.components.PixelButtonStyle
 import com.rodrigoleao.meuslocais.core.designsystem.components.PixelPanel
 import com.rodrigoleao.meuslocais.core.designsystem.components.PixelSlot
 import com.rodrigoleao.meuslocais.core.designsystem.components.PixelSprite
+import com.rodrigoleao.meuslocais.core.designsystem.components.PixelSurface
 import com.rodrigoleao.meuslocais.core.designsystem.components.PixelText
 import com.rodrigoleao.meuslocais.core.designsystem.components.PixelTextField
 import com.rodrigoleao.meuslocais.core.designsystem.components.PixelToastHost
@@ -50,7 +59,10 @@ import com.rodrigoleao.meuslocais.core.designsystem.theme.PixelTheme
 import com.rodrigoleao.meuslocais.core.util.readClipboardText
 import com.rodrigoleao.meuslocais.domain.maps.MapsLinkError
 import com.rodrigoleao.meuslocais.domain.model.Location
+import com.rodrigoleao.meuslocais.domain.model.TravelMode
 import com.rodrigoleao.meuslocais.domain.usecase.NameError
+import com.rodrigoleao.meuslocais.feature.common.glyph
+import com.rodrigoleao.meuslocais.feature.common.labelRes
 
 /**
  * @param pickedIcon ícone escolhido na tela de ícones (resultado da navegação), ou `null`;
@@ -71,11 +83,13 @@ fun LocationFormScreen(
     val name by viewModel.name.collectAsStateWithLifecycle()
     val link by viewModel.link.collectAsStateWithLifecycle()
     val iconId by viewModel.iconId.collectAsStateWithLifecycle()
+    val travelModeId by viewModel.travelModeId.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val toast = rememberPixelToastState()
 
     val clipboardEmpty = stringResource(R.string.form_clipboard_empty)
     val clipboardNoLink = stringResource(R.string.form_clipboard_no_link)
+    val sharedNoLink = stringResource(R.string.form_shared_no_link)
     val saveFailed = stringResource(R.string.error_save_failed)
     val notFound = stringResource(R.string.details_not_found)
 
@@ -97,6 +111,7 @@ fun LocationFormScreen(
                 FormEvent.SaveFailed -> toast.show(saveFailed, ToastKind.Error)
                 FormEvent.ClipboardEmpty -> toast.show(clipboardEmpty)
                 FormEvent.ClipboardHasNoLink -> toast.show(clipboardNoLink, ToastKind.Error)
+                FormEvent.SharedHasNoLink -> toast.show(sharedNoLink, ToastKind.Error)
             }
         }
     }
@@ -107,10 +122,12 @@ fun LocationFormScreen(
             name = name,
             link = link,
             iconId = iconId,
+            travelMode = TravelMode.fromId(travelModeId),
             onNameChange = viewModel::onNameChange,
             onLinkChange = viewModel::onLinkChange,
             onPaste = { viewModel.onPaste(context.readClipboardText()) },
             onPickIcon = { onPickIcon(iconId) },
+            onTravelModeChange = viewModel::onTravelModeChange,
             onSave = viewModel::onSave,
             onBack = onBack,
         )
@@ -125,10 +142,12 @@ fun LocationFormContent(
     name: String,
     link: String,
     iconId: String,
+    travelMode: TravelMode,
     onNameChange: (String) -> Unit,
     onLinkChange: (String) -> Unit,
     onPaste: () -> Unit,
     onPickIcon: () -> Unit,
+    onTravelModeChange: (TravelMode) -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -214,6 +233,13 @@ fun LocationFormContent(
                 IconRow(iconId = iconId, onClick = onPickIcon)
             }
 
+            // Como ir
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PixelText(stringResource(R.string.form_travel_label).uppercase(), style = PixelTheme.type.heading, color = colors.title)
+                TravelModeSelector(selected = travelMode, onSelect = onTravelModeChange)
+                PixelText(stringResource(R.string.form_travel_hint), style = PixelTheme.type.small, color = colors.textSecondary)
+            }
+
             // Prévia
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PixelText(stringResource(R.string.form_preview_label).uppercase(), style = PixelTheme.type.heading, color = colors.title)
@@ -260,6 +286,49 @@ private fun IconRow(iconId: String, onClick: () -> Unit) {
                 PixelText(stringResource(R.string.form_icon_hint), style = PixelTheme.type.small, color = colors.textSecondary)
             }
             PixelSprite(GlyphArt.CHEVRON, width = 18.dp, tint = colors.textSecondary)
+        }
+    }
+}
+
+/** Os quatro modos em grade 2x2: um grupo de opções exclusivas, em que a escolhida fica verde. */
+@Composable
+private fun TravelModeSelector(selected: TravelMode, onSelect: (TravelMode) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TravelMode.entries.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { mode ->
+                    TravelModeOption(mode, selected = mode == selected, onClick = { onSelect(mode) }, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TravelModeOption(mode: TravelMode, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = PixelTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val content = if (selected) colors.onPrimary else colors.textPrimary
+
+    PixelSurface(
+        modifier = modifier.selectable(
+            selected = selected,
+            interactionSource = interaction,
+            indication = null,
+            role = Role.RadioButton,
+            onClick = onClick,
+        ),
+        fill = if (selected) colors.primary else colors.panel,
+        border = colors.panelBorder,
+        shadow = colors.panelShadow,
+        shadowOffset = 3.dp,
+        pressed = pressed,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PixelSprite(mode.glyph(), width = 27.dp, tint = content)
+            PixelText(stringResource(mode.labelRes()), style = PixelTheme.type.small, color = content, maxLines = 2, modifier = Modifier.weight(1f))
         }
     }
 }
