@@ -31,7 +31,7 @@ internal object WidgetCards {
     private const val TEXT_DP = 7
 
     /** Cada card ocupa [WidgetGrid.CELL_WIDTH_DP] x [WidgetGrid.CELL_HEIGHT_DP] menos esta folga de cada lado. */
-    private const val GAP_DP = 2
+    private const val GAP_DP = 1
     private const val BORDER_DP = 2
     private const val NAME_MAX_LINES = 2
 
@@ -73,13 +73,21 @@ internal object WidgetCards {
         )
 
         val textTop = spriteTop + spriteHeight + px(3, density)
-        val inner = width - 2 * (gap + border + px(2, density))
-        val layout = textLayout(context, name, INK, density, inner, NAME_MAX_LINES)
+        val layout = nameLayout(context, name, density)
         canvas.save()
-        canvas.translate((width - inner) / 2f, textTop.toFloat())
+        canvas.translate((width - layout.width) / 2f, textTop.toFloat())
         layout.draw(canvas)
         canvas.restore()
         return output
+    }
+
+    /**
+     * O nome, em até [NAME_MAX_LINES] linhas, usando toda a largura do miolo do card: assim um nome de 8 letras,
+     * como "Paulista", cabe numa linha em qualquer densidade comum em vez de quebrar a palavra no meio.
+     */
+    internal fun nameLayout(context: Context, name: String, density: Float): StaticLayout {
+        val inner = cardSize(density).first - 2 * (px(GAP_DP, density) + px(BORDER_DP, density))
+        return textLayout(context, name, INK, density, inner, NAME_MAX_LINES)
     }
 
     /** O aviso do widget sem favoritos, centralizado e quebrado em linhas para caber em [widthPx]. */

@@ -20,6 +20,7 @@ import com.rodrigoleao.meuslocais.core.designsystem.sprites.IconCatalog
 import com.rodrigoleao.meuslocais.core.designsystem.sprites.SPRITE_PALETTE
 import com.rodrigoleao.meuslocais.core.designsystem.theme.Palette
 import com.rodrigoleao.meuslocais.feature.widget.FavoritesWidgetProvider
+import kotlin.math.roundToInt
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -215,7 +216,7 @@ class FavoritesWidgetTest {
     @Test
     fun oCardTemBordaAmarelaMiolosCremeENomeEscuro() {
         val card = WidgetCards.card(context, "Academia", "gym", density)
-        val gap = (2 * density).toInt()
+        val gap = density.roundToInt()
         val middleLeft = card.getPixel(gap + (3 * density).toInt(), card.height / 2)
 
         assertThat(card.getPixel(0, 0)).isEqualTo(0) // a folga entre os cards é transparente
@@ -238,7 +239,7 @@ class FavoritesWidgetTest {
     @Test
     fun umNomeLongoNaoPassaDaBorda() {
         val card = WidgetCards.card(context, "Aeroporto de Congonhas e arredores", "airport", density)
-        val edge = ((2 + 2) * density).toInt() // folga + borda: ali só pode haver amarelo ou nada
+        val edge = ((1 + 2) * density).toInt() // folga + borda: ali só pode haver amarelo ou nada
         val outside = (0 until card.height).flatMap { y ->
             (0 until edge).map { x -> card.getPixel(x, y) } + (card.width - edge until card.width).map { x -> card.getPixel(x, y) }
         }
@@ -260,6 +261,23 @@ class FavoritesWidgetTest {
         val other = pixels(WidgetCards.card(context, "Igual", "other", density))
 
         assertThat(unknown.toList()).isEqualTo(other.toList())
+    }
+
+    @Test
+    fun umNomeDe8LetrasCabeNumaLinhaEmQualquerDensidadeComum() {
+        // "Paulista" quebrava no meio ("Paulist" / "a") no tablet de 2,0, onde o miolo do card tinha 7,5 letras.
+        listOf(1.5f, 2f, 2.25f, 2.625f, 3f, 3.5f, 4f).forEach { density ->
+            val layout = WidgetCards.nameLayout(context, "Paulista", density)
+
+            assertThat(layout.lineCount).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun umNomeLongoOcupaNoMaximoDuasLinhasComReticencias() {
+        val layout = WidgetCards.nameLayout(context, "Aeroporto de Congonhas e arredores", density)
+
+        assertThat(layout.lineCount).isEqualTo(2)
     }
 
     @Test
