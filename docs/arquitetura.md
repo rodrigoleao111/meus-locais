@@ -107,6 +107,20 @@ Um favorito fixado está nas duas listas, e o atalho é o mesmo. O `updateShortc
 
 O ícone (`ShortcutIcons`) é o sprite do card sobre o creme do encaixe de ícone, num bitmap adaptativo: o launcher recorta no formato que quiser, então o sprite fica na área segura. O sistema reduz o que passa do tamanho que aceita, o que borraria o pixel art; por isso o bitmap já sai no máximo do aparelho para ícones adaptativos (o `getIconMaxWidth` vezes 1,5, como a documentação do próprio método manda) e o sprite é ampliado por fator inteiro.
 
+## Widget dos favoritos
+
+Um widget de tela inicial mostra os favoritos em cards, na ordem da grade, e um toque em um card abre a rota do local no Maps, pela mesma `RouteShortcutActivity` dos atalhos (então editar o link ou o modo de transporte vale também para o widget). Não usa Glance nem biblioteca nova: é um `AppWidgetProvider` (`FavoritesWidgetProvider`, não exportado) com `RemoteViews`. Um widget só aceita as views básicas, que não usam a fonte nem o desenho do app, então cada card é uma **imagem** desenhada em `Canvas` por `WidgetCards`: o sprite do local sobre o creme, a borda amarela de favorito e o nome na Press Start 2P. Valem os mesmos cuidados dos ícones dos atalhos: sprite ampliado por fator inteiro, sem suavização, letra em múltiplos de 8 px. O painel é sempre o azul escuro com moldura creme e não acompanha o tema Noite ou Dia.
+
+A grade vem do tamanho: `WidgetGrid.forSize(larguraDp, alturaDp)` (puro, testado na JVM) dá de 1 a 4 colunas e de 1 a 3 linhas. O layout `widget_favorites.xml` tem as 12 células e o código esconde as que não cabem; cada card ocupa 72x84 dp, e o `padding` do layout tem de ser igual a `WidgetGrid.PADDING_DP`. O widget não rola: mostra os primeiros favoritos que cabem. Sem favoritos, mostra um aviso (também uma imagem) e o toque abre o app.
+
+O tamanho pede cuidado: `OPTION_APPWIDGET_MIN_HEIGHT` é a altura **na horizontal**, menor que a do retrato, e usá-la fazia o widget perder uma linha. `FavoritesWidget.sizesOf` lê a lista `OPTION_APPWIDGET_SIZES` (Android 12 em diante), um tamanho por orientação; antes disso, usa o par da orientação atual. Quando a grade difere entre as orientações (um tablet que gira), `responsiveViews` entrega um `RemoteViews` por tamanho e o launcher escolhe sozinho, sem esperar o app. Se a grade é a mesma, é um desenho só, porque cada card é uma imagem e elas contam para o limite de memória do widget.
+
+Quem mantém o widget em dia é o `FavoritesWidgetSync`, um singleton iniciado em `MeusLocaisApp` ao lado do `LauncherShortcutsSync`: observa os favoritos, redesenha quando muda id, nome, ícone ou ordem (espera 300 ms de calma e ignora estados iguais) e não faz nada se não há widget na tela. O `FavoritesWidgetProvider` desenha quando o widget é colocado, no reinício do aparelho e quando o usuário o redimensiona (com `goAsync`, porque lê o banco). `updatePeriodMillis` é 0. Mudar só o link ou o modo de transporte não redesenha nada: o card não os mostra, e o toque lê o local do banco.
+
+Duas armadilhas. Cada card tem o seu `PendingIntent` com o **id do local como código de requisição**: o sistema ignora os extras ao comparar, e sem isso todos os cards abririam a rota do último criado. E forçar a parada do app (`am force-stop` ou "Forçar parada" nas configurações) cancela os `PendingIntent`s, então o widget fica sem resposta até o app rodar de novo, quando o `FavoritesWidgetSync` os recria; é comportamento do Android, não do app.
+
+A prévia do seletor de widgets é `res/drawable-nodpi/widget_preview.png`: o layout real renderizado com locais fictícios. Se mudar o desenho do card, gere de novo.
+
 ## Persistência
 
 - Room, versão 2, esquema exportado em `data/schemas/` (versionado: `1.json` e `2.json`). Ordem salva em `sortOrder`; um novo local entra no fim.
@@ -159,7 +173,7 @@ Defina `JAVA_HOME` para um JDK 17 e rode na raiz do projeto.
 .\gradlew.bat :app:assembleRelease
 ```
 
-- O primeiro comando roda na JVM (95 testes no `:domain`: casos de uso, interpretação de links, incluindo URLs reais que links curtos resolveram, as regras de crescimento do cenário, as colunas da grade, a leitura do texto compartilhado, o modo de transporte e o plano dos atalhos do launcher; 63 no `:app`: os ViewModels, com MockK e `MainDispatcherRule`, e os ids dos atalhos). O segundo precisa de um aparelho ou emulador conectado (63 testes instrumentados no `:app`: UI Compose nas telas stateless e os atalhos do launcher; 18 testes de Room, da migração 1 → 2 e do DataStore no `:data`). O `connectedAndroidTest` desinstala o app do aparelho ao terminar.
+- O primeiro comando roda na JVM (95 testes no `:domain`: casos de uso, interpretação de links, incluindo URLs reais que links curtos resolveram, as regras de crescimento do cenário, as colunas da grade, a leitura do texto compartilhado, o modo de transporte e o plano dos atalhos do launcher; 69 no `:app`: os ViewModels, com MockK e `MainDispatcherRule`, os ids dos atalhos e a grade do widget). O segundo precisa de um aparelho ou emulador conectado (85 testes instrumentados no `:app`: UI Compose nas telas stateless, os atalhos do launcher e o widget, cujo `RemoteViews` é montado e inflado sem launcher; 18 testes de Room, da migração 1 → 2 e do DataStore no `:data`). O `connectedAndroidTest` desinstala o app do aparelho ao terminar.
 - `domain/src/testFixtures` guarda o `FakeLocationRepository` e o `FakeSettingsRepository`, compartilhados entre os testes do `:domain` e dos ViewModels do `:app`.
 - **Assinatura do release:** o `assembleRelease` lê `keystore.properties` na raiz (ignorado pelo git) com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`. Sem esse arquivo, o APK de release sai sem assinar. O R8 e o encolhimento de recursos ficam ligados no release.
 - O build de debug usa o sufixo `.debug` no `applicationId`, então convive com o release no mesmo aparelho.

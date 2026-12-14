@@ -50,11 +50,20 @@ Precisa de JDK 17 em `JAVA_HOME` e do Android SDK (plataforma 37). Na raiz do pr
 - Quem mantém os atalhos em dia é o `LauncherShortcutsSync`, iniciado em `MeusLocaisApp`. **Nenhuma tela nem ViewModel publica atalho.** Quem decide o que publicar é o `PlanShortcutsUseCase` (`:domain`).
 - O `updateShortcuts` de um favorito fixado leva o mesmo rank que ele tem nos dinâmicos (`LauncherShortcuts.infosFor`); com o rank padrão ele pula para o topo do toque longo.
 
+## Widget dos favoritos
+
+- É `AppWidgetProvider` + `RemoteViews`, sem Glance. Cada card é uma **imagem** desenhada por `WidgetCards` (a fonte pixel e o desenho do app não valem em `RemoteViews`): não ponha `TextView` nem cor de tema no layout. O painel é sempre azul escuro.
+- O toque abre `RouteShortcutActivity.intent(...)` num `PendingIntent` cujo **código de requisição é o id do local**; sem isso todos os cards abririam a rota do último. O provedor não é exportado.
+- **Nenhuma tela nem ViewModel atualiza o widget:** quem faz isso é o `FavoritesWidgetSync`, iniciado em `MeusLocaisApp`. O que cabe vem de `WidgetGrid.forSize`; o `padding` de `widget_favorites.xml` tem de ser igual a `WidgetGrid.PADDING_DP`.
+- Leia o tamanho por `FavoritesWidget.sizesOf`, nunca direto de `OPTION_APPWIDGET_MIN_HEIGHT`: é a altura na horizontal e faz o widget perder linhas no retrato.
+- Mudou o desenho do card? Gere de novo `res/drawable-nodpi/widget_preview.png`, só com locais fictícios.
+
 ## Testes
 
 - `domain/src/testFixtures` tem `FakeLocationRepository` e `FakeSettingsRepository`, compartilhados entre o `:domain` e os ViewModels do `:app`. Prefira-os a mocks de repositório.
 - ViewModels: MockK e `MainDispatcherRule`. UI: `createComposeRule()` permite **um** `setContent` por teste, então mude o estado com `mutableStateOf` em vez de recompor. Os testes de UI não podem depender da altura da tela (o tablet em paisagem tem ~600dp): quem clica ou confere algo abaixo da dobra de uma tela que rola chama `performScrollTo()` antes.
 - Testes instrumentados **não escrevem no `ShortcutManager`**: o app publica os atalhos dele ao subir e os dois se atropelariam. Teste os `ShortcutInfo` montados (`infosFor`, `info`) e confira a publicação no emulador com `adb shell dumpsys shortcut`.
+- Os testes do widget montam o `RemoteViews` e o inflam (`apply`), sem launcher: o que eles não cobrem (o toque de cada card, o gesto de redimensionar) confira no emulador, colocando o widget pelo seletor do launcher. `am force-stop` no app cancela os `PendingIntent`s do widget; abra o app de novo antes de tocar nele.
 - Um pai clicável funde a semântica dos filhos: para medir um `Text` dentro de um card use `useUnmergedTree = true`.
 - Os fixtures de URL do Maps devem ser lugares públicos e conhecidos ou links inventados. Nunca cole um link real de uma pessoa.
 - Ao criar ou remover testes, atualize as contagens em `docs/arquitetura.md` (seção "Como compilar e testar").

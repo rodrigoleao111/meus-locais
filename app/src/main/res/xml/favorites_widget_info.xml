@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tamanho padrão de 4x2 células: uma faixa de 4 cards (num celular de 360dp de largura o widget tem ~330dp,
+    que dão as 4 colunas). Esticando para cima ele ganha a segunda e a terceira linha. O launcher dá uma folga
+    de 30dp por célula: 2 células de altura são ~110dp (1 linha de cards), 3 são ~180dp (2) e 5 são ~320dp (3).
+    Sem atualização periódica: quem atualiza o widget é o próprio app, quando os favoritos mudam.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_favorites"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:previewImage="@drawable/widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

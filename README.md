@@ -31,7 +31,12 @@ App Android nativo que guarda seus destinos como atalhos numa grade. Cole o link
   </tr>
 </table>
 
-> Screenshots do app com locais fictícios de exemplo.
+<p align="center">
+  <img src="docs/screenshots/06_widget.png" width="420"/><br/>
+  <sub><b>Widget dos favoritos</b><br/>Os favoritos na tela inicial; um toque abre a rota. O número de colunas e de linhas acompanha o tamanho do widget.</sub>
+</p>
+
+> Screenshots do app com locais fictícios de exemplo. A imagem do widget é o layout real do widget desenhado com locais fictícios.
 
 ## Funcionalidades
 
@@ -40,6 +45,7 @@ App Android nativo que guarda seus destinos como atalhos numa grade. Cole o link
 - **Rota com um toque:** abre o Google Maps pela URL oficial de direções, sem origem, então ele usa a localização atual do aparelho. Se o Maps não estiver instalado, abre no navegador.
 - **Modo de transporte por local:** carro, a pé, transporte público ou bicicleta, escolhido no cadastro. A rota abre no modo do local.
 - **Atalhos do launcher:** o toque longo no ícone do app mostra os favoritos e abre a rota direto, e qualquer local pode ser fixado na tela inicial pelos Detalhes.
+- **Widget dos favoritos:** coloque pelo seletor de widgets do launcher; ele mostra os favoritos em cards, de 1 a 4 colunas e de 1 a 3 linhas conforme o tamanho que você der a ele, e um toque abre a rota no modo de transporte do local.
 - **Favoritos** numa aba própria, **busca** por nome (ignora acentos e maiúsculas) e **reordenação** arrastando os cards.
 - **Grade de 2, 3 ou 4 colunas**, escolhida nos Ajustes, com o card se ajustando à largura de cada opção.
 - **Cenário que cresce:** a cada local salvo, o banner da Home ganha uma peça (uma pessoa, uma casa, um carro, um prédio que ganha andares, postes), até 26 locais.

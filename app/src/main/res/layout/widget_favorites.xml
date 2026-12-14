@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Widget dos favoritos: uma grade fixa de até 3 linhas x 4 colunas de imagens (cada card é desenhado em
+    WidgetCards). O código esconde as linhas e as células que não cabem no tamanho atual do widget.
+    Só views que o RemoteViews aceita; o PADDING precisa ser igual a WidgetGrid.PADDING_DP.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:padding="4dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/row_0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView android:id="@+id/cell_0_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <ImageView android:id="@+id/cell_0_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <ImageView android:id="@+id/cell_0_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <ImageView android:id="@+id/cell_0_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView android:id="@+id/cell_1_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <ImageView android:id="@+id/cell_1_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <ImageView android:id="@+id/cell_1_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <ImageView android:id="@+id/cell_1_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView android:id="@+id/cell_2_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <ImageView android:id="@+id/cell_2_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <ImageView android:id="@+id/cell_2_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <ImageView android:id="@+id/cell_2_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Aviso de "nenhum favorito": uma imagem do tamanho do widget, também com a fonte pixel. -->
+    <ImageView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="center"
+        android:visibility="gone" />
+</FrameLayout>

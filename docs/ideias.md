@@ -6,11 +6,11 @@ O estado é um de: **A fazer**, **Em andamento**, **Feito**, **Descartada** (com
 
 ## O que o app já tem, para não repetir
 
-Cadastro, edição e exclusão de locais; rota de carro com um toque; favoritos; busca por nome; reordenação por arrastar; grade de 2, 3 ou 4 colunas; temas Noite e Dia; cenário que cresce até 26 locais; backup automático do Google (`allowBackup` com regras para o banco e as preferências). Recebe o texto do "Compartilhar" do Maps (ideia 1, feita) e cada local abre a rota no seu modo de transporte: carro, a pé, transporte público ou bicicleta (ideia 2, feita). Todo o texto usa a fonte pixel Press Start 2P. Tem atalhos do launcher: os favoritos no toque longo no ícone do app e qualquer local fixado na tela inicial (ideia 3, feita). Não tem widget nem exportação manual.
+Cadastro, edição e exclusão de locais; rota de carro com um toque; favoritos; busca por nome; reordenação por arrastar; grade de 2, 3 ou 4 colunas; temas Noite e Dia; cenário que cresce até 26 locais; backup automático do Google (`allowBackup` com regras para o banco e as preferências). Recebe o texto do "Compartilhar" do Maps (ideia 1, feita) e cada local abre a rota no seu modo de transporte: carro, a pé, transporte público ou bicicleta (ideia 2, feita). Todo o texto usa a fonte pixel Press Start 2P. Tem atalhos do launcher: os favoritos no toque longo no ícone do app e qualquer local fixado na tela inicial (ideia 3, feita). Tem um widget com os favoritos (ideia 4, feita). Não tem exportação manual.
 
 ## Ordem sugerida
 
-As ideias 1, 2 e 3 estão feitas. A próxima é a 9, que corrige um problema real em telas largas. O resto fica por demanda.
+As ideias 1, 2, 3 e 4 estão feitas. A próxima é a 9, que corrige um problema real em telas largas. O resto fica por demanda.
 
 ## Maior impacto no uso
 
@@ -19,7 +19,7 @@ As ideias 1, 2 e 3 estão feitas. A próxima é a 9, que corrige um problema rea
 | 1 | Receber o link direto pelo "Compartilhar" do Google Maps | Alto | Baixo | Feito |
 | 2 | Modo de transporte por local | Médio | Baixo | Feito |
 | 3 | Atalhos do launcher (toque longo no ícone e local fixado na tela inicial) | Alto | Médio | Feito |
-| 4 | Widget com os favoritos | Médio | Alto | A fazer |
+| 4 | Widget com os favoritos | Médio | Alto | Feito |
 
 **1. Receber o link pelo "Compartilhar".** Hoje o usuário copia o link no Maps, abre o app e cola. Com um filtro de `ACTION_SEND` (`text/plain`) no manifesto, ele toca em Compartilhar no Maps, escolhe Meus Locais e o formulário já abre com o link preenchido. O `ValidateMapsLinkUseCase` já aceita o texto que o Maps compartilha, que vem com o nome do lugar e a URL; o nome pode ser sugerido a partir dele. É o maior atrito do fluxo. **Feito:** o fluxo está em [arquitetura.md](arquitetura.md#ao-receber-um-local-pelo-compartilhar). Foi testado no emulador com intents que imitam o texto do Maps (nome, endereço e link; só o link; texto que não é do Maps; app fechado, aberto e com o cadastro já aberto; processo morto com o cadastro editado), mas **não** com o botão Compartilhar do app real do Google Maps, então vale conferir o formato do texto num aparelho com o Maps logado.
 
@@ -27,7 +27,7 @@ As ideias 1, 2 e 3 estão feitas. A próxima é a 9, que corrige um problema rea
 
 **3. Atalhos do launcher.** Um toque longo no ícone do app mostraria os favoritos, e o usuário poderia fixar um local como ícone na tela inicial, abrindo a rota sem passar pelo app. Isso cumpre melhor o propósito declarado do produto. Atenção: o Android limita a poucos atalhos dinâmicos, então o critério de escolha (os favoritos, os mais usados) precisa ser definido. **Feito:** o toque longo mostra os favoritos, na ordem da grade, até 4 (o que os launchers costumam exibir; se o sistema aceitar menos, vale o limite dele). "Mais usados" ficou para a ideia 8, que precisa guardar uma contagem. Nos Detalhes, o botão "Fixar na tela inicial" pede ao launcher um atalho para qualquer local, favorito ou não. Os dois tipos abrem a rota direto no Maps, sem mostrar tela do app, e o local é lido do banco a cada toque: editar o link ou o modo de transporte vale também para quem já fixou. Nome e ícone dos atalhos acompanham as edições, e o atalho fixado de um local excluído é desativado. Detalhes em [arquitetura.md](arquitetura.md#atalhos-do-launcher). Foi conferido no emulador (Android 15): toque longo com o app aberto e com o processo morto, atalho fixado na tela inicial, favoritar, renomear e excluir. Só nesse launcher: os de fabricantes podem mostrar os atalhos de outro jeito.
 
-**4. Widget.** Dá o mesmo resultado dos atalhos num formato maior. Custa mais porque widgets em Compose (Glance) não desenham em `Canvas`; os sprites teriam de virar bitmaps.
+**4. Widget.** Dá o mesmo resultado dos atalhos num formato maior. Custa mais porque widgets em Compose (Glance) não desenham em `Canvas`; os sprites teriam de virar bitmaps. **Feito:** o widget "Favoritos" mostra os favoritos em cards, até 4 colunas por 3 linhas conforme o tamanho que o usuário dá a ele, e um toque abre a rota no modo de transporte do local, sem passar pelo app. Em vez do Glance (que traria uma dependência e não usa a fonte do app), é um `AppWidgetProvider` com `RemoteViews` e cada card desenhado como imagem, sem biblioteca nova. Detalhes em [arquitetura.md](arquitetura.md#widget-dos-favoritos). Foi conferido no emulador (Android 15): colocar pelo seletor de widgets (com prévia), o toque de cada card abrindo o Maps com o `travelmode` certo, favoritar e desmarcar atualizando o widget na hora, o aviso sem favoritos (que abre o app ao toque), e aumentar e diminuir a largura. **Não** foi conferido: diminuir a altura pelo próprio launcher (o gesto não respondeu ao `adb`; a regra das linhas está nos testes de tamanho), a rotação de um tablet com o widget na tela e outros launchers além do do emulador.
 
 ## Organização
 

@@ -108,6 +108,11 @@
     <string name="shortcut_pin_failed">O launcher não aceitou o pedido de atalho.</string>
     <string name="shortcut_disabled_message">Este local foi excluído do Meus Locais.</string>
 
+    <!-- Widget -->
+    <string name="widget_name">Favoritos</string>
+    <string name="widget_description">Seus favoritos na tela inicial. Um toque abre a rota no Google Maps.</string>
+    <string name="widget_open_route">Abrir rota para %1$s</string>
+
     <!-- Favoritos -->
     <string name="favorites_title">Favoritos</string>
     <string name="favorites_empty_title">Nenhum favorito ainda</string>
