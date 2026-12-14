@@ -80,7 +80,7 @@ Precisa de JDK 17 em `JAVA_HOME` e do Android SDK (plataforma 37). Na raiz do pr
 
 - Caminhos da máquina de quem desenvolve, e-mails, nomes de outros projetos ou empresas, links reais de terceiros.
 - Chaves de assinatura (`*.jks`, `*.keystore`), `keystore.properties`, `local.properties`, senhas, tokens, APKs e `build/` (o `.gitignore` já cobre os arquivos; conferir o `git status` antes de commitar).
-- **Assinatura:** o `assembleRelease` lê `keystore.properties` na raiz (fora do git). Sem ele, o APK sai sem assinar. O APK da release 1.0.0 está assinado com a chave de debug padrão do Android, o que serve para instalar e testar, mas não para a Play Store (ver `docs/ideias.md`, item 12). Nunca reaproveite a chave de outro projeto.
+- **Assinatura:** o `assembleRelease` lê `keystore.properties` na raiz (fora do git). Sem ele, o APK sai sem assinar. Os APKs das releases 1.0.0 e 1.1.0 estão assinados com a chave de debug padrão do Android, o que serve para instalar e testar, mas não para a Play Store (ver `docs/ideias.md`, item 12). Nunca reaproveite a chave de outro projeto.
 
 ## Git
 

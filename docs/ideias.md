@@ -68,7 +68,7 @@ As ideias 1, 2, 3 e 4 estão feitas. A próxima é a 9, que corrige um problema 
 | 13 | Política de privacidade hospedada | Necessário | Baixo | A fazer |
 | 14 | Pipeline de release no GitHub Actions | Médio | Médio | A fazer |
 
-**12. Chave de publicação.** O APK da release 1.0.0 está assinado com a chave de debug padrão do Android. Para a Play Store é preciso uma chave própria, guardada fora do repositório. Quem instalou o APK assinado com a chave de debug terá de desinstalar antes de instalar uma versão com a nova, o que apaga os dados locais.
+**12. Chave de publicação.** Os APKs das releases 1.0.0 e 1.1.0 estão assinados com a chave de debug padrão do Android. Para a Play Store é preciso uma chave própria, guardada fora do repositório. Quem instalou o APK assinado com a chave de debug terá de desinstalar antes de instalar uma versão com a nova, o que apaga os dados locais.
 
 **13. Política de privacidade.** A tela já existe no app, mas a Play exige uma URL pública. O conteúdo é curto: o app não coleta nada, não tem conta e só usa a rede para abrir links curtos do Maps.
 
