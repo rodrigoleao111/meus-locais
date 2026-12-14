@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background">#172B3A</color>
+
+    <!-- Tema da janela depois da abertura. O visual real vem do Compose; aqui só evitamos o flash branco. -->
+    <style name="Theme.MeusLocais" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Abertura do sistema (Android 12+ usa a tela nativa; abaixo disso, a biblioteca de compatibilidade). -->
+    <style name="Theme.MeusLocais.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.MeusLocais</item>
+    </style>
+</resources>

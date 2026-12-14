@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup automático (Android 11 e anterior): só o banco de locais e as preferências. -->
+<full-backup-content>
+    <include domain="database" path="meus_locais.db" />
+    <include domain="database" path="meus_locais.db-wal" />
+    <include domain="database" path="meus_locais.db-shm" />
+    <include domain="file" path="datastore" />
+</full-backup-content>

@@ -1,0 +1,16 @@
+*.iml
+.gradle/
+.kotlin/
+.idea/
+build/
+captures/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# Schemas do Room (data/schemas) SÃO versionados: não ignorar.

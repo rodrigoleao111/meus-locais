@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meus Locais</string>
+    <string name="slogan">Salve. Acesse. Chegue mais rápido!</string>
+
+    <!-- Ações comuns -->
+    <string name="action_back">Voltar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_delete">Excluir</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_favorite">Adicionar aos favoritos</string>
+    <string name="action_unfavorite">Remover dos favoritos</string>
+    <string name="action_save">Salvar</string>
+
+    <!-- Card de local -->
+    <string name="card_open_route">Abrir rota para %1$s</string>
+    <string name="card_details">Detalhes de %1$s</string>
+
+    <!-- Ícones disponíveis para os locais -->
+    <string name="icon_home">Casa</string>
+    <string name="icon_work">Trabalho</string>
+    <string name="icon_restaurant">Restaurante</string>
+    <string name="icon_gym">Academia</string>
+    <string name="icon_shopping">Shopping</string>
+    <string name="icon_hospital">Hospital</string>
+    <string name="icon_fuel">Posto</string>
+    <string name="icon_airport">Aeroporto</string>
+    <string name="icon_school">Escola</string>
+    <string name="icon_university">Universidade</string>
+    <string name="icon_park">Parque</string>
+    <string name="icon_beach">Praia</string>
+    <string name="icon_market">Mercado</string>
+    <string name="icon_pharmacy">Farmácia</string>
+    <string name="icon_bank">Banco</string>
+    <string name="icon_hotel">Hotel</string>
+    <string name="icon_other">Outros</string>
+
+    <!-- Navegação -->
+    <string name="nav_home">Início</string>
+    <string name="nav_favorites">Favoritos</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Início -->
+    <string name="home_add">Adicionar local</string>
+    <string name="home_search_hint">Buscar local</string>
+    <string name="home_search_clear">Limpar busca</string>
+    <string name="home_empty_title">Seu mapa está vazio!</string>
+    <string name="home_empty_message">Salve seu primeiro destino e chegue lá com um toque.</string>
+    <string name="home_search_empty_title">Nada por aqui</string>
+    <string name="home_search_empty_message">Nenhum local encontrado para \"%1$s\".</string>
+    <string name="home_reorder_hint">Segure e arraste um local para reordenar.</string>
+    <string name="home_unlocked">Novo destino desbloqueado!</string>
+    <string name="home_scene_description">Sua cidade cresce a cada local salvo: %1$d de %2$d construções.</string>
+
+    <!-- Adicionar e editar -->
+    <string name="add_title">Novo local</string>
+    <string name="edit_title">Editar local</string>
+    <string name="form_link_label">Link do Google Maps</string>
+    <string name="form_link_hint">Cole o link do local</string>
+    <string name="form_link_help">No Google Maps, abra o local, toque em Compartilhar e copie o link.</string>
+    <string name="form_paste">Colar</string>
+    <string name="form_link_recognized">Link do Google Maps reconhecido.</string>
+    <string name="form_name_label">Nome do local</string>
+    <string name="form_name_hint">Ex.: Casa da vovó</string>
+    <string name="form_name_counter">%1$d/%2$d</string>
+    <string name="form_icon_label">Ícone</string>
+    <string name="form_icon_hint">Toque para trocar</string>
+    <string name="icons_title">Escolher ícone</string>
+    <string name="form_preview_label">Prévia</string>
+    <string name="form_preview_name_fallback">Seu local</string>
+    <string name="form_save">Salvar local</string>
+    <string name="form_saving">Verificando o link…</string>
+    <string name="form_clipboard_empty">Nada para colar: a área de transferência está vazia.</string>
+    <string name="form_clipboard_no_link">O texto copiado não tem um link do Google Maps.</string>
+    <string name="form_updated">Local atualizado!</string>
+
+    <!-- Erros de validação -->
+    <string name="error_name_empty">Dê um nome ao local.</string>
+    <string name="error_name_too_long">Use no máximo %1$d caracteres.</string>
+    <string name="error_link_empty">Cole o link do Google Maps.</string>
+    <string name="error_link_not_maps">Esse não parece um link do Google Maps.</string>
+    <string name="error_link_destination">Não encontrei um destino nesse link. Abra o local no Google Maps e copie o link de compartilhar.</string>
+    <string name="error_link_short">Não consegui abrir o link curto. Confira a conexão e tente de novo.</string>
+    <string name="error_save_failed">Não foi possível salvar. Tente de novo.</string>
+
+    <!-- Detalhes -->
+    <string name="details_title">Detalhes</string>
+    <string name="details_open_maps">Abrir no Google Maps</string>
+    <string name="details_destination_label">Destino</string>
+    <string name="details_created">Salvo em %1$s</string>
+    <string name="details_not_found">Este local não existe mais.</string>
+    <string name="details_delete_title">Excluir local</string>
+    <string name="details_delete_message">Deseja realmente excluir este local?</string>
+
+    <!-- Favoritos -->
+    <string name="favorites_title">Favoritos</string>
+    <string name="favorites_empty_title">Nenhum favorito ainda</string>
+    <string name="favorites_empty_message">Toque na estrela de um local para fixá-lo aqui.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_manage">Gerenciar locais</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_night">Noite</string>
+    <string name="settings_theme_day">Dia</string>
+    <string name="settings_columns">Colunas</string>
+    <string name="settings_columns_hint">Quantos locais por linha, no Início e em Favoritos.</string>
+    <string name="settings_columns_option">%1$d colunas</string>
+    <string name="settings_about">Sobre o app</string>
+    <string name="settings_privacy">Política de privacidade</string>
+    <string name="settings_rate">Avaliar o app</string>
+    <string name="settings_version">Versão %1$s</string>
+    <string name="about_body">Meus Locais guarda seus destinos favoritos e abre a rota no Google Maps com um toque.\n\nA fonte Press Start 2P, de CodeMan38, é usada sob a licença SIL Open Font License 1.1.</string>
+    <string name="privacy_body">O Meus Locais não tem conta, login nem servidor. Seus locais ficam só neste aparelho.\n\nO app não pede permissão de localização: quem traça a rota a partir de onde você está é o Google Maps.\n\nA única conexão de rede do app serve para abrir links curtos do Google Maps (maps.app.goo.gl) quando você os cola ao salvar um local.</string>
+    <string name="manage_title">Gerenciar locais</string>
+    <string name="manage_empty">Você ainda não salvou nenhum local.</string>
+    <string name="rate_failed">Não foi possível abrir a loja de aplicativos.</string>
+
+    <!-- Google Maps -->
+    <string name="maps_open_failed">Não foi possível abrir a rota. Instale o Google Maps ou um navegador.</string>
+    <string name="maps_invalid_destination">Este local não tem um destino válido. Edite o link e salve de novo.</string>
+</resources>
