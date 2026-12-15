@@ -132,10 +132,29 @@
     <string name="settings_rate">Avaliar o app</string>
     <string name="settings_version">Versão %1$s</string>
     <string name="about_body">Meus Locais guarda seus destinos favoritos e abre a rota no Google Maps com um toque.\n\nA fonte Press Start 2P, de CodeMan38, é usada sob a licença SIL Open Font License 1.1.</string>
-    <string name="privacy_body">O Meus Locais não tem conta, login nem servidor. Seus locais ficam só neste aparelho.\n\nO app não pede permissão de localização: quem traça a rota a partir de onde você está é o Google Maps.\n\nA única conexão de rede do app serve para abrir links curtos do Google Maps (maps.app.goo.gl) quando você os cola ao salvar um local.</string>
+    <string name="privacy_body">O Meus Locais não tem conta, login nem servidor. Seus locais ficam só neste aparelho.\n\nO app não pede permissão de localização: quem traça a rota a partir de onde você está é o Google Maps.\n\nA rede só é usada quando você pede: para abrir links curtos do Google Maps (maps.app.goo.gl) ao salvar um local e para procurar e baixar uma versão nova no GitHub em "Verificar atualizações".</string>
     <string name="manage_title">Gerenciar locais</string>
     <string name="manage_empty">Você ainda não salvou nenhum local.</string>
     <string name="rate_failed">Não foi possível abrir a loja de aplicativos.</string>
+
+    <!-- Atualização pelo próprio app -->
+    <string name="settings_update">Verificar atualizações</string>
+    <string name="update_title">Atualizar</string>
+    <string name="update_checking">Procurando uma versão nova...</string>
+    <string name="update_up_to_date">Você já está na versão mais recente (%1$s).</string>
+    <string name="update_available">A versão %1$s está disponível. Você está na %2$s.</string>
+    <string name="update_available_size">O download tem %1$s MB.</string>
+    <string name="update_check_failed">Não foi possível procurar atualizações. Confira a conexão com a internet e tente de novo.</string>
+    <string name="update_downloading">Baixando a versão %1$s...</string>
+    <string name="update_progress">%1$d%%</string>
+    <string name="update_ready">A versão %1$s foi baixada. Toque em Instalar: o Android vai pedir a sua confirmação. O app fecha durante a instalação; abra-o de novo depois.</string>
+    <string name="update_needs_permission">Antes, o Android precisa deixar o Meus Locais instalar apps. Toque em Instalar, libere a opção na tela que abrir e volte para cá.</string>
+    <string name="update_download_failed">Não foi possível baixar a versão %1$s. Confira a conexão com a internet e tente de novo.</string>
+    <string name="update_install_failed">Não foi possível abrir o instalador do Android.</string>
+    <string name="update_action_download">Baixar</string>
+    <string name="update_action_install">Instalar</string>
+    <string name="update_action_later">Depois</string>
+    <string name="update_action_retry">Tentar de novo</string>
 
     <!-- Google Maps -->
     <string name="maps_open_failed">Não foi possível abrir a rota. Instale o Google Maps ou um navegador.</string>

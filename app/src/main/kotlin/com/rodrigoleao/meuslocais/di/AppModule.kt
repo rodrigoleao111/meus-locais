@@ -1,13 +1,17 @@
 package com.rodrigoleao.meuslocais.di
 
 import android.content.Context
+import com.rodrigoleao.meuslocais.BuildConfig
 import com.rodrigoleao.meuslocais.data.DataGraph
 import com.rodrigoleao.meuslocais.domain.repository.LocationRepository
 import com.rodrigoleao.meuslocais.domain.repository.MapsLinkResolver
 import com.rodrigoleao.meuslocais.domain.repository.SettingsRepository
+import com.rodrigoleao.meuslocais.domain.repository.UpdateRepository
 import com.rodrigoleao.meuslocais.domain.usecase.AddLocationUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.BuildDirectionsUrlUseCase
+import com.rodrigoleao.meuslocais.domain.usecase.CheckForUpdateUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.DeleteLocationUseCase
+import com.rodrigoleao.meuslocais.domain.usecase.DownloadUpdateUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.GetFavoriteLocationsUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.GetLocationByIdUseCase
 import com.rodrigoleao.meuslocais.domain.usecase.GetLocationsUseCase
@@ -46,6 +50,15 @@ object AppModule {
 
     @Provides
     fun mapsLinkResolver(graph: DataGraph): MapsLinkResolver = graph.mapsLinkResolver
+
+    @Provides
+    fun updateRepository(graph: DataGraph): UpdateRepository = graph.updateRepository
+
+    @Provides
+    fun checkForUpdate(repository: UpdateRepository) = CheckForUpdateUseCase(repository, BuildConfig.VERSION_NAME)
+
+    @Provides
+    fun downloadUpdate(repository: UpdateRepository) = DownloadUpdateUseCase(repository)
 
     @Provides
     fun validateMapsLink(resolver: MapsLinkResolver) = ValidateMapsLinkUseCase(resolver)

@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Único uso: expandir links curtos do Google Maps (maps.app.goo.gl) ao salvar um local. Sem localização. -->
+    <!-- Rede: expandir links curtos do Google Maps (maps.app.goo.gl) ao salvar um local e, só quando o usuário toca em
+         "Verificar atualizações", consultar e baixar a release do GitHub. Sem localização. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Abrir o instalador do Android com o APK baixado em "Verificar atualizações". O usuário ainda precisa liberar
+         "Instalar apps desconhecidos" para o Meus Locais e confirmar cada instalação. Não vale para a Play Store. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".MeusLocaisApp"
@@ -39,6 +44,17 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@style/Theme.MeusLocais.Invisible" />
+
+        <!-- Entrega o APK baixado (pasta "updates" do cache) ao instalador do Android, sem expor o arquivo a mais ninguém. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
 
         <!-- Widget dos favoritos. Só o sistema o chama, por isso não é exportado. -->
         <receiver

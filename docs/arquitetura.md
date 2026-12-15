@@ -9,7 +9,7 @@ O projeto tem três módulos Gradle. A direção das dependências é sempre `ap
 | Módulo | Tipo | Responsabilidade |
 |---|---|---|
 | `:domain` | Kotlin/JVM puro | Modelo `Location`, contratos de repositório, interpretação de links do Maps e todos os casos de uso. Não tem Android, Room, Hilt nem Compose no classpath. |
-| `:data` | Biblioteca Android | Room (`meus_locais.db`), DataStore (tema e colunas da grade), resolvedor de links curtos por `HttpURLConnection`. Expõe só `DataGraph`, que esconde Room e DataStore do resto do app. |
+| `:data` | Biblioteca Android | Room (`meus_locais.db`), DataStore (tema e colunas da grade), resolvedor de links curtos e cliente das releases do GitHub, os dois por `HttpURLConnection`. Expõe só `DataGraph`, que esconde Room, DataStore e a rede do resto do app. |
 | `:app` | Aplicativo | Telas em Compose, ViewModels, navegação, design system pixel art e injeção de dependências (Hilt). |
 
 Pacote raiz: `com.rodrigoleao.meuslocais`. O `:domain` não usa Hilt; os casos de uso são construídos por `@Provides` em `app/.../di/AppModule.kt`.
@@ -29,7 +29,7 @@ Composable (tela)  →  ViewModel  →  caso de uso  →  repositório (interfac
 
 ## Telas
 
-Splash, Início (grade, busca e reordenação por arrastar), Cadastro/Edição (mesma tela), Seleção de ícone, Detalhes, Favoritos e Ajustes (com "Gerenciar locais"). Barra inferior em Início, Favoritos e Ajustes.
+Splash, Início (grade, busca e reordenação por arrastar), Cadastro/Edição (mesma tela), Seleção de ícone, Detalhes, Favoritos e Ajustes (com "Gerenciar locais" e "Verificar atualizações"). Barra inferior em Início, Favoritos e Ajustes.
 
 ## Cenário que cresce
 
@@ -79,7 +79,7 @@ O modo não aparece no card da grade, que já está apertado: ele aparece nos de
 
 `BuildDirectionsUrlUseCase` prefere latitude/longitude quando existem e usa o texto do destino caso contrário. Um local sem destino utilizável não tem rota: o toque mostra um aviso em vez de abrir algo errado.
 
-`ExternalLaunchers.openRoute` tenta primeiro um `ACTION_VIEW` restrito ao pacote `com.google.android.apps.maps` e, se o Maps não estiver instalado, repete sem o pacote (abre no navegador). Não precisa de `<queries>`. A única permissão do manifesto é `INTERNET`, usada apenas para resolver links curtos.
+`ExternalLaunchers.openRoute` tenta primeiro um `ACTION_VIEW` restrito ao pacote `com.google.android.apps.maps` e, se o Maps não estiver instalado, repete sem o pacote (abre no navegador). Não precisa de `<queries>`. O manifesto tem só duas permissões: `INTERNET`, para resolver links curtos e para a atualização, e `REQUEST_INSTALL_PACKAGES`, só para a atualização (próxima seção).
 
 ### Ao receber um local pelo "Compartilhar"
 
@@ -120,6 +120,16 @@ Quem mantém o widget em dia é o `FavoritesWidgetSync`, um singleton iniciado e
 Duas armadilhas. Cada card tem o seu `PendingIntent` com o **id do local como código de requisição**: o sistema ignora os extras ao comparar, e sem isso todos os cards abririam a rota do último criado. E forçar a parada do app (`am force-stop` ou "Forçar parada" nas configurações) cancela os `PendingIntent`s, então o widget fica sem resposta até o app rodar de novo, quando o `FavoritesWidgetSync` os recria; é comportamento do Android, não do app.
 
 A prévia do seletor de widgets é `res/drawable-nodpi/widget_preview.png`: o layout real renderizado com locais fictícios. Se mudar o desenho do card, gere de novo.
+
+## Atualização pelo próprio app
+
+Em Ajustes, "Verificar atualizações" procura a release mais recente no GitHub e, se ela for mais nova que a instalada, avisa, baixa o APK e abre o instalador do Android. Só age quando o usuário toca: o app não consulta a rede sozinho, nem ao abrir nem em segundo plano. O Android não deixa um app comum instalar nada em silêncio, então o usuário ainda confirma a instalação no diálogo do sistema e, na primeira vez, libera "Instalar apps desconhecidos" para o Meus Locais. O app fecha durante a instalação e é aberto de novo pelo usuário.
+
+O caminho é `UpdateViewModel` (estados em `UpdateUiState`) → `CheckForUpdateUseCase` e `DownloadUpdateUseCase` → `UpdateRepository` (`:domain`) → `GitHubUpdateRepository` (`:data`). Quem decide se há versão nova é o `AppVersion` (`major.minor.patch`; lê `1.1.0`, `v1.2.0` e `1.1.0-debug`, ignora o que vem depois do número e compara em números, então 1.10.0 vem depois de 1.9.0). O `UpdateDialog` é um só diálogo que muda de conteúdo a cada etapa: procurando, versão nova (com o tamanho), baixando (com barra e porcentagem), pronto para instalar e as duas falhas, cada uma com "Tentar de novo". O `ApkInstaller` guarda o que é do Android: saber se a instalação está liberada, abrir a tela que a libera e abrir o instalador. Sem a liberação, o botão "Instalar" leva à tela "Instalar apps desconhecidos" do próprio app e o diálogo explica o passo; ao voltar (`ON_RESUME`) ele lê a liberação de novo e tira a explicação.
+
+Rede e segurança. O `GitHubUpdateRepository` pede `GET /repos/{dono}/{repo}/releases/latest` e o `GitHubReleaseParser` pega o primeiro anexo `.apk`, com o tamanho e o `digest` SHA-256 que o GitHub calcula para cada anexo. Só são acessados os endereços de `UpdateHosts`: `api.github.com`, `github.com` e o servidor de arquivos para onde o download redireciona (hoje `release-assets.githubusercontent.com`, antes `objects.githubusercontent.com`), em HTTPS; cada um dos até 5 redirecionamentos passa pela mesma lista. O APK é gravado em `cache/updates/` como `.part` e só vira `meus-locais-<versão>.apk` se o tamanho e o SHA-256 baterem (`Sha256Copy` calcula o resumo durante a cópia, sem guardar o arquivo na memória); cancelar, falhar ou não conferir apaga o parcial. Por cima disso o Android recusa uma atualização assinada com chave diferente da instalada, o que barra um APK adulterado. O arquivo chega ao instalador por um `FileProvider` que expõe só essa pasta (`res/xml/update_file_paths.xml`).
+
+Limites. A atualização só funciona entre APKs assinados pela mesma chave: as releases até agora usam a chave de debug padrão, e quando o app passar para a chave própria (ideia 12) quem tem a antiga terá de desinstalar uma vez de qualquer jeito. O build de debug tem outro `applicationId`, então ali o botão avisa, mas o APK baixado é o da release, que se instalaria ao lado como outro app. E a Play Store não aceita apps que instalam atualizações por fora dela: ao publicar lá, esta parte (a linha dos Ajustes, a permissão `REQUEST_INSTALL_PACKAGES`, o `FileProvider` e o acesso ao GitHub) tem de sair do app.
 
 ## Persistência
 
@@ -173,7 +183,7 @@ Defina `JAVA_HOME` para um JDK 17 e rode na raiz do projeto.
 .\gradlew.bat :app:assembleRelease
 ```
 
-- O primeiro comando roda na JVM (95 testes no `:domain`: casos de uso, interpretação de links, incluindo URLs reais que links curtos resolveram, as regras de crescimento do cenário, as colunas da grade, a leitura do texto compartilhado, o modo de transporte e o plano dos atalhos do launcher; 69 no `:app`: os ViewModels, com MockK e `MainDispatcherRule`, os ids dos atalhos e a grade do widget). O segundo precisa de um aparelho ou emulador conectado (87 testes instrumentados no `:app`: UI Compose nas telas stateless, os atalhos do launcher e o widget, cujo `RemoteViews` é montado e inflado sem launcher; 18 testes de Room, da migração 1 → 2 e do DataStore no `:data`). O `connectedAndroidTest` desinstala o app do aparelho ao terminar.
-- `domain/src/testFixtures` guarda o `FakeLocationRepository` e o `FakeSettingsRepository`, compartilhados entre os testes do `:domain` e dos ViewModels do `:app`.
+- O primeiro comando roda na JVM (108 testes no `:domain`: casos de uso, interpretação de links, incluindo URLs reais que links curtos resolveram, as regras de crescimento do cenário, as colunas da grade, a leitura do texto compartilhado, o modo de transporte, o plano dos atalhos do launcher e a versão e a verificação da atualização; 82 no `:app`: os ViewModels, com MockK e `MainDispatcherRule`, os ids dos atalhos e a grade do widget; 11 no `:data`: o mapeamento do banco e, da atualização, a lista de hosts e a cópia com SHA-256). O segundo precisa de um aparelho ou emulador conectado (105 testes instrumentados no `:app`: UI Compose nas telas stateless, o diálogo de atualização e o `FileProvider`, os atalhos do launcher e o widget, cujo `RemoteViews` é montado e inflado sem launcher; 27 no `:data`: Room, a migração 1 → 2, o DataStore e a leitura da resposta do GitHub, que precisa do `org.json` de verdade). O `connectedAndroidTest` desinstala o app do aparelho ao terminar.
+- `domain/src/testFixtures` guarda o `FakeLocationRepository`, o `FakeSettingsRepository` e o `FakeUpdateRepository`, compartilhados entre os testes do `:domain` e dos ViewModels do `:app`.
 - **Assinatura do release:** o `assembleRelease` lê `keystore.properties` na raiz (ignorado pelo git) com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`. Sem esse arquivo, o APK de release sai sem assinar. O R8 e o encolhimento de recursos ficam ligados no release.
 - O build de debug usa o sufixo `.debug` no `applicationId`, então convive com o release no mesmo aparelho.

@@ -362,8 +362,11 @@ class FormDetailsSettingsContentTest {
         onColumnsSelected: (GridColumns) -> Unit = {},
         onManage: () -> Unit = {},
         onRate: () -> Unit = {},
+        onCheckUpdate: () -> Unit = {},
     ) = compose.setContent {
-        MeusLocaisTheme(mode) { SettingsContent(mode, "1.0.0", onThemeSelected, columns, onColumnsSelected, onManage, onRate) }
+        MeusLocaisTheme(mode) {
+            SettingsContent(mode, "1.0.0", onThemeSelected, columns, onColumnsSelected, onManage, onRate, onCheckUpdate)
+        }
     }
 
     private val isSelected = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
@@ -431,6 +434,16 @@ class FormDetailsSettingsContentTest {
 
         assertThat(managed).isEqualTo(1)
         assertThat(rated).isEqualTo(1)
+    }
+
+    @Test
+    fun linhaDeAtualizacaoPedeAVerificacao() {
+        var checked = 0
+        settings(ThemeMode.NIGHT, onCheckUpdate = { checked++ })
+
+        compose.onNodeWithText(str(R.string.settings_update)).performScrollTo().assertIsDisplayed().performClick()
+
+        assertThat(checked).isEqualTo(1)
     }
 
     @Test

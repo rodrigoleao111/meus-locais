@@ -40,7 +40,7 @@ Precisa de JDK 17 em `JAVA_HOME` e do Android SDK (plataforma 37). Na raiz do pr
 
 ## Integração com o Maps (não relaxar)
 
-- A rota é montada na hora por `BuildDirectionsUrlUseCase`, na URL oficial de direções, **sem origem**: o Maps usa a localização atual e o app não pede permissão de localização. O `travelmode` vem do `TravelMode` do local (`driving`, `walking`, `transit` ou `bicycling`), cujo `id` é o valor que o Maps aceita e o que o banco guarda: não o renomeie. A única permissão do manifesto é `INTERNET`, usada só para resolver links curtos.
+- A rota é montada na hora por `BuildDirectionsUrlUseCase`, na URL oficial de direções, **sem origem**: o Maps usa a localização atual e o app não pede permissão de localização. O `travelmode` vem do `TravelMode` do local (`driving`, `walking`, `transit` ou `bicycling`), cujo `id` é o valor que o Maps aceita e o que o banco guarda: não o renomeie. O manifesto tem só duas permissões: `INTERNET` (links curtos e atualização) e `REQUEST_INSTALL_PACKAGES` (só a atualização, ver abaixo).
 - `MapsLinkParser` lê o link na ordem de confiança descrita em `docs/arquitetura.md`. **O app prefere recusar a abrir uma rota errada:** link que só mostra uma região, `place_id` sem coordenadas ou domínio que não é do Google não vira destino. Não há geocodificador, e não deve haver.
 - O `HttpMapsLinkResolver` só conecta a `maps.app.goo.gl` e `goo.gl/maps` (até 5 redirecionamentos, 8 s). Não amplie a lista de hosts sem motivo.
 
@@ -58,9 +58,18 @@ Precisa de JDK 17 em `JAVA_HOME` e do Android SDK (plataforma 37). Na raiz do pr
 - Leia o tamanho por `FavoritesWidget.sizesOf`, nunca direto de `OPTION_APPWIDGET_MIN_HEIGHT`: é a altura na horizontal e faz o widget perder linhas no retrato.
 - Mudou o desenho do card? Gere de novo `res/drawable-nodpi/widget_preview.png`, só com locais fictícios.
 
+## Atualização pelo próprio app
+
+- **É manual:** só o toque em "Verificar atualizações" (Ajustes) consulta o GitHub. Não consulte a rede ao abrir o app nem em segundo plano.
+- Os endereços que ela acessa são os de `UpdateHosts` (`:data`): a API do GitHub, `github.com` e o servidor de arquivos de onde o download é servido, só em HTTPS, e cada redirecionamento passa pela mesma lista. Não a amplie sem motivo. O repositório consultado está em `GitHubUpdateRepository.LATEST_RELEASE_URL`.
+- O APK só é entregue ao instalador depois que o tamanho e o SHA-256 da release batem; não pule essa conferência. Quem entrega o arquivo é o `FileProvider`, que expõe só `cache/updates/`: `res/xml/update_file_paths.xml` e a pasta de `DataGraph.updateRepository` têm de continuar iguais.
+- O app **não instala sozinho**: abre o instalador do Android (`ApkInstaller`), que pede a confirmação, e antes disso o usuário libera "Instalar apps desconhecidos" para o app. Quem decide se há versão nova é o `AppVersion` (`:domain`), em números.
+- A atualização só vale entre APKs assinados pela mesma chave. A Play Store **não aceita** essa função: ao publicar lá (ideias 12 a 14), tire a linha dos Ajustes, a permissão `REQUEST_INSTALL_PACKAGES`, o `FileProvider` e o acesso ao GitHub.
+- Para conferir o fluxo inteiro no emulador, instale uma build de release com `versionCode`/`versionName` **menores** que os da última release publicada (mude os dois em `app/build.gradle.kts` só para isso, assine com a mesma chave das releases e desfaça a mudança), libere a instalação com `adb shell appops set <pacote> REQUEST_INSTALL_PACKAGES allow` e toque no botão: ele baixa a release de verdade e o Android pergunta se quer atualizar.
+
 ## Testes
 
-- `domain/src/testFixtures` tem `FakeLocationRepository` e `FakeSettingsRepository`, compartilhados entre o `:domain` e os ViewModels do `:app`. Prefira-os a mocks de repositório.
+- `domain/src/testFixtures` tem `FakeLocationRepository`, `FakeSettingsRepository` e `FakeUpdateRepository`, compartilhados entre o `:domain` e os ViewModels do `:app`. Prefira-os a mocks de repositório.
 - ViewModels: MockK e `MainDispatcherRule`. UI: `createComposeRule()` permite **um** `setContent` por teste, então mude o estado com `mutableStateOf` em vez de recompor. Os testes de UI não podem depender da altura da tela (o tablet em paisagem tem ~600dp): quem clica ou confere algo abaixo da dobra de uma tela que rola chama `performScrollTo()` antes.
 - Testes instrumentados **não escrevem no `ShortcutManager`**: o app publica os atalhos dele ao subir e os dois se atropelariam. Teste os `ShortcutInfo` montados (`infosFor`, `info`) e confira a publicação no emulador com `adb shell dumpsys shortcut`.
 - Os testes do widget montam o `RemoteViews` e o inflam (`apply`), sem launcher: o que eles não cobrem (o toque de cada card, o gesto de redimensionar) confira no emulador, colocando o widget pelo seletor do launcher. `am force-stop` no app cancela os `PendingIntent`s do widget; abra o app de novo antes de tocar nele.

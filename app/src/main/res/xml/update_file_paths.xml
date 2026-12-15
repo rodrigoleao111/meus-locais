@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A mesma pasta em que o :data baixa o APK da atualização (DataGraph.updateRepository). -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+</paths>

@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rodrigoleao.meuslocais.BuildConfig
 import com.rodrigoleao.meuslocais.R
@@ -43,6 +45,7 @@ import com.rodrigoleao.meuslocais.core.designsystem.components.rememberPixelToas
 import com.rodrigoleao.meuslocais.core.designsystem.sprites.GlyphArt
 import com.rodrigoleao.meuslocais.core.designsystem.sprites.Sprite
 import com.rodrigoleao.meuslocais.core.designsystem.theme.PixelTheme
+import com.rodrigoleao.meuslocais.core.util.ApkInstaller
 import com.rodrigoleao.meuslocais.core.util.ExternalLaunchers
 import com.rodrigoleao.meuslocais.domain.model.GridColumns
 import com.rodrigoleao.meuslocais.domain.model.ThemeMode
@@ -52,12 +55,19 @@ fun SettingsScreen(
     onManage: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val gridColumns by viewModel.gridColumns.collectAsStateWithLifecycle()
+    val update by updateViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val toast = rememberPixelToastState()
     val rateFailed = stringResource(R.string.rate_failed)
+    val installFailed = stringResource(R.string.update_install_failed)
+
+    // O usuário libera "Instalar apps desconhecidos" numa tela do Android e volta: relê ao voltar.
+    var canInstall by remember { mutableStateOf(ApkInstaller.canInstall(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { canInstall = ApkInstaller.canInstall(context) }
 
     Box(modifier.fillMaxSize()) {
         SettingsContent(
@@ -70,6 +80,27 @@ fun SettingsScreen(
             onRate = {
                 if (!ExternalLaunchers.openStoreListing(context)) toast.show(rateFailed, ToastKind.Error)
             },
+            onCheckUpdate = updateViewModel::check,
+        )
+        UpdateDialog(
+            state = update,
+            currentVersion = BuildConfig.VERSION_NAME,
+            canInstall = canInstall,
+            onCheck = updateViewModel::check,
+            onDownload = updateViewModel::download,
+            onInstall = { apk ->
+                // Sem a liberação do Android o instalador nem abre: leva o usuário à tela onde ela se dá.
+                val opened = if (ApkInstaller.canInstall(context)) {
+                    ApkInstaller.install(context, apk)
+                } else {
+                    ApkInstaller.openInstallPermissionSettings(context)
+                }
+                if (!opened) {
+                    updateViewModel.dismiss()
+                    toast.show(installFailed, ToastKind.Error)
+                }
+            },
+            onDismiss = updateViewModel::dismiss,
         )
         PixelToastHost(toast, Modifier.align(Alignment.TopCenter))
     }
@@ -84,6 +115,7 @@ fun SettingsContent(
     onGridColumnsSelected: (GridColumns) -> Unit,
     onManage: () -> Unit,
     onRate: () -> Unit,
+    onCheckUpdate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = PixelTheme.colors
@@ -139,6 +171,7 @@ fun SettingsContent(
             SettingsRow(GlyphArt.INFO, stringResource(R.string.settings_about)) { showAbout = true }
             SettingsRow(GlyphArt.CHECK, stringResource(R.string.settings_privacy)) { showPrivacy = true }
             SettingsRow(GlyphArt.STAR, stringResource(R.string.settings_rate), onRate)
+            SettingsRow(GlyphArt.DOWNLOAD, stringResource(R.string.settings_update), onCheckUpdate)
 
             PixelText(
                 stringResource(R.string.settings_version, versionName),

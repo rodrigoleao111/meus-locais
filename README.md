@@ -46,11 +46,12 @@ App Android nativo que guarda seus destinos como atalhos numa grade. Cole o link
 - **Modo de transporte por local:** carro, a pé, transporte público ou bicicleta, escolhido no cadastro. A rota abre no modo do local.
 - **Atalhos do launcher:** o toque longo no ícone do app mostra os favoritos e abre a rota direto, e qualquer local pode ser fixado na tela inicial pelos Detalhes.
 - **Widget dos favoritos:** coloque pelo seletor de widgets do launcher; ele mostra os favoritos em cards, de 1 a 4 colunas e de 1 a 3 linhas conforme o tamanho que você der a ele, e um toque abre a rota no modo de transporte do local.
+- **Atualização pelo próprio app:** em Ajustes, "Verificar atualizações" procura a release mais nova no GitHub, avisa, baixa o APK e abre o instalador do Android. O Android ainda pede a sua confirmação e, na primeira vez, que você libere "Instalar apps desconhecidos" para o app. Só age quando você toca no botão.
 - **Favoritos** numa aba própria, **busca** por nome (ignora acentos e maiúsculas) e **reordenação** arrastando os cards.
 - **Grade de 2, 3 ou 4 colunas**, escolhida nos Ajustes, com o card se ajustando à largura de cada opção.
 - **Cenário que cresce:** a cada local salvo, o banner da Home ganha uma peça (uma pessoa, uma casa, um carro, um prédio que ganha andares, postes), até 26 locais.
 - **Temas Noite e Dia**, com um design system pixel art próprio, sem Material, e a fonte Press Start 2P em todos os textos.
-- **Offline:** tudo fica no aparelho. A única conexão de rede serve para abrir links curtos (`maps.app.goo.gl` e `goo.gl/maps`) na hora de salvar.
+- **Offline:** tudo fica no aparelho. A rede só é usada quando você pede: para abrir links curtos (`maps.app.goo.gl` e `goo.gl/maps`) na hora de salvar e para "Verificar atualizações" (GitHub).
 
 O app prefere recusar a abrir uma rota errada: um link que só mostra uma região do mapa, um `place_id` sem coordenadas ou um domínio que não é do Google não vira destino.
 
